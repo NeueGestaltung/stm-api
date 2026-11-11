@@ -59,6 +59,8 @@ $upcomingEvents = $page->children()
 
     </div>
 
+    <?= $page->writer() ?>
+
     <!-- ── Right column: upcoming dates ───────────────────────── -->
     <aside class="arrangement__sidebar">
 

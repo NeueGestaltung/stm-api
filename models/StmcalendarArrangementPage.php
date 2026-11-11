@@ -5,8 +5,104 @@ use Kirby\Cms\Pages;
 
 class StmcalendarArrangementPage extends Page
 {
-    public function children(): Pages
+
+    private static array $productions = [];
+
+    private function productions(): array
     {
+        if (self::$productions !== []) {
+            return self::$productions;
+        }
+
+        $file = kirby()->root('index') . '/theaexport/productions.csv';
+
+        if (!file_exists($file)) {
+            return self::$productions = [];
+        }
+
+        $handle = fopen($file, 'r');
+        $header = fgetcsv($handle);
+
+        if ($header === false) {
+            return self::$productions = [];
+        }
+
+        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
+
+        $rows = [];
+
+        while (($data = fgetcsv($handle)) !== false) {
+            if (count($data) !== count($header)) {
+                continue;
+            }
+
+            $row = array_combine($header, $data);
+
+            $id = trim($row['theasoftid'] ?? $row['TheasoftId'] ?? $row['ProductionId'] ?? '');
+
+            if ($id !== '') {
+                $rows[$id] = $row;
+            }
+        }
+
+        fclose($handle);
+
+
+        return self::$productions = $rows;
+
+
+    }
+
+    private function productionByTheasoftId(string $id): ?array
+    {
+        return $this->productions()[$id] ?? null;
+    }
+
+    public function writer(): string
+    {
+        $file = kirby()->root('index') . '/theaexport/productions.csv';
+
+        if (!file_exists($file)) {
+            return self::$productions = [];
+        }
+
+        $handle = fopen($file, 'r');
+        $header = fgetcsv($handle);
+
+
+        while (($data = fgetcsv($handle)) !== false) {
+            if (count($data) !== count($header)) {
+                continue;
+            }
+
+            $row = array_combine($header, $data);
+
+            $id = trim($row['theasoftid'] ?? $row['TheasoftId'] ?? $row['ProductionId'] ?? '');
+                error_log(print_r($row["Writer"], true));
+            if ($id !== '') {
+                $rows[$id] = $row;
+            }
+        }
+
+        
+        $theasoftId = $this->theasoftid()->value();
+                
+
+        if ($theasoftId === '') {
+            return '';
+        }
+
+        $production = $this->productionByTheasoftId($theasoftId);
+
+
+        return trim($production['Writer'] ?? $production['Writer'] ?? '');
+
+ 
+    }
+
+    public function children(): Pages
+    {     
+
         if ($this->children instanceof Pages) {
             return $this->children;
         }
@@ -39,7 +135,7 @@ class StmcalendarArrangementPage extends Page
         $pages = new Pages();
 
         foreach ($xml->veranstaltung ?? [] as $v) {
-            $id = (string) ($v->attributes()['id'] ?? '');
+            $id = (string) ($v->attributes()['id'] ?? ''); 
 
             if ($id === '' || !in_array($id, $eventimIds, true)) {
                 continue;

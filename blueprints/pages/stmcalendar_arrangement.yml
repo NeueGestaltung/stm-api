@@ -39,6 +39,11 @@ sections:
           darsteller:
             label: Darsteller
             type: text
+
+      writer:
+        label: Autor:in
+        type: text
+        disabled: true
       beschreibung:
         width: 1/2
         label: Beschreibung des Stücks
