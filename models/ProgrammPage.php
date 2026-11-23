@@ -79,11 +79,12 @@ final class ProgrammPage extends Page
                     : null;
             }
 
+            $venue = trim((string)$event->spielort);
             $events[] = [
                 'start' => $start,
                 'title' => $title,
                 'url' => $arrangements[$id] ?? null,
-                'venue' => trim((string)$event->spielort),
+                'venue' => $venue === 'U 17' ? 'U17' : $venue,
                 'genre' => trim((string)$event->genre) ?: ($genres[(string)$event->kunstgattung] ?? ''),
                 'ticket' => $soldOut ? null : $ticket,
                 'status' => $soldOut ? 'Ausverkauft' : ($low ? 'Letzte Tickets' : ''),

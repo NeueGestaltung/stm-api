@@ -47,7 +47,7 @@ foreach ($events as $index => $event) {
         <li class="programm__day">
           <time class="programm__date" datetime="<?= $day->format('Y-m-d') ?>">
             <span><?= $day->format('Y-m-d') === $today ? 'Heute' : $weekdays[(int)$day->format('N') - 1] ?></span>
-            <span class="programm__date-number"><?= $day->format('j.n.') ?></span>
+            <span class="programm__date-number"><?= $day->format('j') ?><span class="programm__date-month"><?= $day->format('.n.') ?></span></span>
           </time>
           <ul class="programm__performances" role="list">
             <?php foreach ($performances as $event): ?>
@@ -69,12 +69,14 @@ foreach ($events as $index => $event) {
                   <?php endif ?>
                 </div>
                 <?php if ($event['ticket'] || $event['status'] !== ''): ?>
+                  <?php $lowTickets = $event['ticket'] && $event['status'] === 'Letzte Tickets' ?>
                   <div class="programm__tickets">
                     <?php if ($event['ticket']): ?>
-                      <a href="<?= esc($event['ticket'], 'attr') ?>" aria-label="<?= esc('Tickets: ' . $event['title'] . ' am ' . $event['start']->format('d.m.Y, H:i'), 'attr') ?>">Tickets</a>
+                      <?php $ticketLabel = $lowTickets ? 'Letzte Tickets' : 'Tickets' ?>
+                      <a<?= $lowTickets ? ' class="programm__ticket--low"' : '' ?> href="<?= esc($event['ticket'], 'attr') ?>" aria-label="<?= esc($ticketLabel . ': ' . $event['title'] . ' am ' . $event['start']->format('d.m.Y, H:i'), 'attr') ?>"><?= $ticketLabel ?></a>
                     <?php endif ?>
-                    <?php if ($event['status'] !== ''): ?>
-                      <span class="programm__status"><?= esc($event['status']) ?></span>
+                    <?php if ($event['status'] !== '' && !$lowTickets): ?>
+                      <span class="programm__status<?= $event['status'] === 'Ausverkauft' ? ' programm__status--sold-out' : '' ?>"><?= esc($event['status']) ?></span>
                     <?php endif ?>
                   </div>
                 <?php endif ?>
