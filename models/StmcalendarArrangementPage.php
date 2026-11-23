@@ -7,6 +7,7 @@ class StmcalendarArrangementPage extends Page
 {
 
     private static array $productions = [];
+    private ?Pages $eventChildren = null;
 
     private function productions(): array
     {
@@ -60,57 +61,27 @@ class StmcalendarArrangementPage extends Page
 
     public function writer(): string
     {
-        $file = kirby()->root('index') . '/theaexport/productions.csv';
-
-        if (!file_exists($file)) {
-            return self::$productions = [];
-        }
-
-        $handle = fopen($file, 'r');
-        $header = fgetcsv($handle);
-
-
-        while (($data = fgetcsv($handle)) !== false) {
-            if (count($data) !== count($header)) {
-                continue;
-            }
-
-            $row = array_combine($header, $data);
-
-            $id = trim($row['theasoftid'] ?? $row['TheasoftId'] ?? $row['ProductionId'] ?? '');
-                error_log(print_r($row["Writer"], true));
-            if ($id !== '') {
-                $rows[$id] = $row;
-            }
-        }
-
-        
         $theasoftId = $this->theasoftid()->value();
-                
 
         if ($theasoftId === '') {
             return '';
         }
 
         $production = $this->productionByTheasoftId($theasoftId);
-
-
-        return trim($production['Writer'] ?? $production['Writer'] ?? '');
-
- 
+        return trim($production['Writer'] ?? '');
     }
 
     public function children(): Pages
     {     
-
-        if ($this->children instanceof Pages) {
-            return $this->children;
+        if ($this->eventChildren instanceof Pages) {
+            return $this->eventChildren;
         }
 
+        $children = parent::children();
         $eventimIds = $this->eventimid()->split();
 
         if (empty($eventimIds)) {
-            return $this->children = new Pages();
+            return $this->eventChildren = $children;
         }
 
         // Re-use the shared cache so no extra upstream request is needed
@@ -124,14 +95,18 @@ class StmcalendarArrangementPage extends Page
             );
 
             if ($remote->code() !== 200) {
-                return $this->children = new Pages();
+                return $this->eventChildren = $children;
             }
 
             $xmlStr = $remote->content();
             $cache->set('eventim-xml', $xmlStr, 5);
         }
 
-        $xml   = simplexml_load_string($xmlStr);
+        $xml = simplexml_load_string($xmlStr);
+        if ($xml === false) {
+            return $this->eventChildren = $children;
+        }
+
         $pages = new Pages();
 
         foreach ($xml->veranstaltung ?? [] as $v) {
@@ -187,6 +162,7 @@ class StmcalendarArrangementPage extends Page
             $pages->add($page);
         }
 
-        return $this->children = $pages;
+        $this->children = $this->eventChildren = $children->merge($pages);
+        return $this->eventChildren;
     }
 }

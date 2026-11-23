@@ -2,6 +2,7 @@
 
 load([
   'StmcalendarArrangementPage' => __DIR__ . '/models/StmcalendarArrangementPage.php',
+  'ProgrammPage' => __DIR__ . '/models/ProgrammPage.php',
 ]);
 
 Kirby::plugin('stm/stm-api', [
@@ -15,19 +16,24 @@ Kirby::plugin('stm/stm-api', [
   ],
   'pageModels' => [
     'stmcalendar_arrangement' => 'StmcalendarArrangementPage',
+    'programm' => 'ProgrammPage',
   ],
   'blueprints' => [
     'pages/stmcalendar' => __DIR__ . '/blueprints/pages/stmcalendar.yml',
     'pages/stmcalendar_arrangement' => __DIR__ . '/blueprints/pages/stmcalendar_arrangement.yml',
     'pages/stmcalendar_arrangement_event' => __DIR__ . '/blueprints/pages/stmcalendar_arrangement_event.yml',
+    'pages/programm' => __DIR__ . '/blueprints/pages/programm.yml',
     'blocks/stmcalendar' => __DIR__ . '/blueprints/blocks/stmcalendar.yml',
   ],
   'snippets' => [
     'blocks/stmcalendar' => __DIR__ . '/snippets/blocks/stmcalendar.php',
-    ],
+    'programm' => __DIR__ . '/snippets/programm.php',
+    'programm-month' => __DIR__ . '/snippets/programm-month.php',
+  ],
   'templates' => [
     'stmcalendar_arrangement' => __DIR__ . '/templates/pages/stmcalendar_arrangement.php',
     'stmcalendar'             => __DIR__ . '/templates/pages/stmcalendar.php',
+    'programm'                => __DIR__ . '/templates/pages/programm.php',
   ],
   'routes' => [
     [
@@ -68,6 +74,34 @@ Kirby::plugin('stm/stm-api', [
           }
         }
         return \Kirby\Http\Response::json(null, 200);
+      },
+    ],
+    [
+      'pattern' => 'stm/event-page/(:any)/(:any)',
+      'method'  => 'GET',
+      'action'  => function (string $id, string $date) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) !== 1) {
+          return \Kirby\Http\Response::json(['error' => 'Invalid date'], 400);
+        }
+
+        foreach (kirby()->collection('arrangements') as $arrangement) {
+          if (!in_array($id, $arrangement->eventimid()->split(), true)) {
+            continue;
+          }
+
+          foreach ($arrangement->children() as $event) {
+            if (
+              (string)$event->eventimid()->value() === $id &&
+              (string)$event->date()->value() === $date
+            ) {
+              return \Kirby\Http\Response::json([
+                'url' => $event->panel()->url(),
+              ], 200);
+            }
+          }
+        }
+
+        return \Kirby\Http\Response::json(['error' => 'Event page not found'], 404);
       },
     ],
     [

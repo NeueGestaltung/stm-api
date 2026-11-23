@@ -39,10 +39,17 @@
         <div class="stm-cal__events">
           <div
             v-for="event in eventsForDay(day)"
-            :key="event.id"
+            :key="`${event.id}-${event.date}`"
             class="stm-cal__event"
+            :class="{ 'stm-cal__event--loading': isOpening(event) }"
             :style="{ borderLeftColor: event.color }"
-            @click="openEventDialog(event)"
+            role="button"
+            tabindex="0"
+            :aria-label="`${event.title}, ${event.time}`"
+            :aria-busy="isOpening(event)"
+            @click="openEvent(event)"
+            @keydown.enter.prevent="openEvent(event)"
+            @keydown.space.prevent="openEvent(event)"
           >
             <span class="stm-cal__event__time">{{ event.time }}</span>
             <span class="stm-cal__event__title">{{ event.title }}</span>
@@ -59,72 +66,6 @@
       </div>
 
     </div>
-
-    <!-- Event detail dialog -->
-    <k-dialog
-      ref="eventDialog"
-      :cancel-button="{ label: 'Schließen' }"
-      :submit-button="false"
-      size="medium"
-    >
-      <template v-if="selectedEvent">
-        <k-headline class="stm-cal__dialog__headline">{{ selectedEvent.title }}</k-headline>
-        <k-text class="stm-cal__dialog__body">
-          <dl class="stm-cal__dialog__dl">
-            <div class="stm-cal__dialog__row">
-              <dt>ID</dt>
-              <dd>
-                <code>{{ selectedEvent.id }}</code>
-                <span v-if="eventPageLoading" class="stm-cal__dialog__page-loading">Seite wird gesucht …</span>
-                <a v-else-if="eventPageUrl" :href="eventPageUrl" class="stm-cal__dialog__page-link">{{ eventPageTitle }} →</a>
-              </dd>
-            </div>
-            <div class="stm-cal__dialog__row">
-              <dt>Datum</dt>
-              <dd>{{ formatDate(selectedEvent.date) }}</dd>
-            </div>
-            <div class="stm-cal__dialog__row">
-              <dt>Beginn</dt>
-              <dd>{{ selectedEvent.time }} Uhr</dd>
-            </div>
-            <div v-if="selectedEvent.einlass" class="stm-cal__dialog__row">
-              <dt>Einlass</dt>
-              <dd>{{ selectedEvent.einlass }} Uhr</dd>
-            </div>
-            <div class="stm-cal__dialog__row">
-              <dt>Spielort</dt>
-              <dd>{{ selectedEvent.spielort }}</dd>
-            </div>
-            <div v-if="selectedEvent.untertitel" class="stm-cal__dialog__row">
-              <dt>Untertitel</dt>
-              <dd>{{ selectedEvent.untertitel }}</dd>
-            </div>
-            <div v-if="selectedEvent.genre" class="stm-cal__dialog__row">
-              <dt>Genre</dt>
-              <dd>{{ selectedEvent.genre }}</dd>
-            </div>
-            <div v-if="selectedEvent.veranstalter" class="stm-cal__dialog__row">
-              <dt>Veranstalter</dt>
-              <dd>{{ selectedEvent.veranstalter }}</dd>
-            </div>
-            <div class="stm-cal__dialog__row">
-              <dt>Verfügbarkeit</dt>
-              <dd>
-                <span v-if="selectedEvent.ticketStatus === 'sold-out'" class="stm-cal__event__status stm-cal__event__status--sold-out">Ausverkauft</span>
-                <span v-else-if="selectedEvent.ticketStatus === 'low'" class="stm-cal__event__status stm-cal__event__status--low">Letzte Tickets</span>
-                <span v-else>
-                  {{ selectedEvent.freieplaetze }} / {{ selectedEvent.kapazitaet }} Plätze frei
-                </span>
-              </dd>
-            </div>
-            <div v-if="selectedEvent.ticketLink" class="stm-cal__dialog__row">
-              <dt>Tickets</dt>
-              <dd><a :href="selectedEvent.ticketLink" target="_blank" rel="noopener">Zum Ticketshop</a></dd>
-            </div>
-          </dl>
-        </k-text>
-      </template>
-    </k-dialog>
 
   </div>
 </template>
@@ -157,10 +98,7 @@ export default {
       events:   [],
       loading:  false,
       error:    null,
-      selectedEvent:    null,
-      eventPageUrl:     null,
-      eventPageTitle:   null,
-      eventPageLoading: false,
+      openingEvent: null,
     };
   },
   mounted() {
@@ -263,36 +201,39 @@ export default {
       if (this.month === 11) { this.month = 0; this.year++; }
       else { this.month++; }
     },
-    openEventDialog(event) {
-      this.selectedEvent    = event;
-      this.eventPageUrl     = null;
-      this.eventPageTitle   = null;
-      this.eventPageLoading = false;
-      this.$refs.eventDialog.open();
-      this.fetchEventPage(event.id);
+    isOpening(event) {
+      return this.openingEvent === `${event.id}:${event.date}`;
     },
-    async fetchEventPage(id) {
-      this.eventPageLoading = true;
+    async openEvent(event) {
+      if (this.openingEvent) return;
+
+      this.error = null;
+      this.openingEvent = `${event.id}:${event.date}`;
       try {
         const base = window.location.pathname.replace(/\/panel.*$/, '');
-        const res  = await fetch(`${base}/stm/page-for-event/${encodeURIComponent(id)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data) {
-            this.eventPageUrl   = data.url;
-            this.eventPageTitle = data.title;
-          }
+        const res = await fetch(
+          `${base}/stm/event-page/${encodeURIComponent(event.id)}/${encodeURIComponent(event.date)}`
+        );
+        if (res.status === 404) {
+          this.error = 'Für diesen Termin wurde keine Event-Seite gefunden.';
+          return;
         }
-      } catch {
-        // silently ignore
+        if (!res.ok) {
+          throw new Error(`Event page lookup failed with status ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (!data || typeof data.url !== 'string') {
+          throw new Error('The event page response does not contain a URL');
+        }
+
+        window.location.assign(data.url);
+      } catch (error) {
+        console.error('Could not open the Eventim event page', error);
+        this.error = 'Terminseite konnte nicht geöffnet werden.';
       } finally {
-        this.eventPageLoading = false;
+        this.openingEvent = null;
       }
-    },
-    formatDate(isoDate) {
-      if (!isoDate) return '';
-      const [y, m, d] = isoDate.split('-');
-      return `${d}.${m}.${y}`;
     },
   },
 };
@@ -328,57 +269,15 @@ export default {
 .stm-cal__event {
   cursor: pointer;
 }
+.stm-cal__event:focus-visible {
+  outline: 2px solid var(--color-blue-600, #2563eb);
+  outline-offset: 1px;
+}
+.stm-cal__event--loading {
+  opacity: .65;
+}
 .stm-cal__event:hover {
   opacity: .85;
-}
-
-.stm-cal__dialog__headline {
-  margin-bottom: .75rem;
-}
-.stm-cal__dialog__dl {
-  display: grid;
-  gap: .35rem 0;
-  margin: 0;
-}
-.stm-cal__dialog__row {
-  display: grid;
-  grid-template-columns: 8rem 1fr;
-  gap: 0 .5rem;
-  align-items: baseline;
-}
-.stm-cal__dialog__row dt {
-  font-weight: 600;
-  color: #6b7280;
-  font-size: .8rem;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-}
-.stm-cal__dialog__row dd {
-  margin: 0;
-  word-break: break-word;
-}
-.stm-cal__dialog__row code {
-  font-size: .75rem;
-  background: #f3f4f6;
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-.stm-cal__dialog__page-loading {
-  display: inline-block;
-  margin-left: .4rem;
-  font-size: .75rem;
-  color: #9ca3af;
-  font-style: italic;
-}
-.stm-cal__dialog__page-link {
-  display: inline-block;
-  margin-left: .4rem;
-  font-size: .8rem;
-  color: #3b82f6;
-  text-decoration: none;
-}
-.stm-cal__dialog__page-link:hover {
-  text-decoration: underline;
 }
 </style>
 

@@ -1,0 +1,96 @@
+<?php
+
+use Kirby\Cms\Page;
+use Kirby\Http\Remote;
+
+final class ProgrammPage extends Page
+{
+    public function programme(): array
+    {
+        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Berlin'));
+        $cache = $this->kirby()->cache('stm.stm-api');
+        $source = $cache->get('eventim-xml');
+        $fresh = $source === null;
+
+        if ($fresh && !$cache->get('programm-feed-error')) {
+            try {
+                $response = Remote::get(
+                    'https://ticket.staatstheater-mainz.de/eventim.webshop/export/export',
+                    ['encoding' => '', 'timeout' => 5]
+                );
+                if ($response->code() === 200) {
+                    $source = $response->content();
+                }
+            } catch (Exception $exception) {
+                error_log('Spielplan: Eventim request failed: ' . $exception->getMessage());
+                $cache->set('programm-feed-error', true, 1);
+            }
+        }
+
+        $xml = $source ? @simplexml_load_string($source, SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA) : false;
+        if ($xml === false || $xml->getName() !== 'eventiminhouseweb') {
+            if (!$cache->get('programm-feed-error')) {
+                error_log('Spielplan: Eventim export unavailable or invalid.');
+                $cache->set('programm-feed-error', true, 1);
+            }
+            return ['now' => $now, 'events' => [], 'available' => false];
+        }
+        if ($fresh) {
+            $cache->set('eventim-xml', $source, 5);
+        }
+
+        $arrangements = [];
+        foreach ($this->site()->index()->filterBy('intendedTemplate', 'stmcalendar_arrangement') as $arrangement) {
+            foreach ($arrangement->eventimid()->split() as $id) {
+                $arrangements[$id] = $arrangement->url();
+            }
+        }
+
+        $genres = [1 => 'Musiktheater', 4 => 'Tanz', 10 => 'Schauspiel', 12 => 'justmainz', 22 => 'Konzert'];
+        $today = $now->format('Y-m-d');
+        $events = [];
+        foreach ($xml->veranstaltung as $event) {
+            $id = trim((string)$event['id']);
+            $date = trim((string)$event->datum);
+            $time = trim((string)$event->veranstaltungsbeginn);
+            if ($time === '') {
+                continue;
+            }
+            $time = str_pad($time, 4, '0', STR_PAD_LEFT);
+            $start = DateTimeImmutable::createFromFormat('!d.m.Y Hi', "$date $time", $now->getTimezone());
+            $title = trim((string)$event->titel);
+            if ($id === '' || $title === '' || !$start || $start->format('d.m.Y Hi') !== "$date $time") {
+                continue;
+            }
+            if ($start->format('Y-m-d') < $today) {
+                continue;
+            }
+
+            $capacity = (int)$event->kapazitaet;
+            $free = (int)$event->absolutfreieplaetze;
+            $status = trim((string)$event->status);
+            $soldOut = $status === '0' || (isset($event->absolutfreieplaetze) && $free === 0);
+            $low = $status === '1' || ($capacity > 0 && $free / $capacity < 0.1);
+            $production = trim((string)$event->produktion);
+            $ticket = trim((string)$event->ticketlink);
+            if (!filter_var($ticket, FILTER_VALIDATE_URL) || !in_array(parse_url($ticket, PHP_URL_SCHEME), ['http', 'https'], true)) {
+                $ticket = ctype_digit($production) && (int)$production > 0
+                    ? 'https://ticket.staatstheater-mainz.de/eventim.webshop/webticket/shop?production=' . $production
+                    : null;
+            }
+
+            $events[] = [
+                'start' => $start,
+                'title' => $title,
+                'url' => $arrangements[$id] ?? null,
+                'venue' => trim((string)$event->spielort),
+                'genre' => trim((string)$event->genre) ?: ($genres[(string)$event->kunstgattung] ?? ''),
+                'ticket' => $soldOut ? null : $ticket,
+                'status' => $soldOut ? 'Ausverkauft' : ($low ? 'Letzte Tickets' : ''),
+            ];
+        }
+
+        usort($events, static fn ($a, $b) => $a['start'] <=> $b['start']);
+        return ['now' => $now, 'events' => $events, 'available' => true];
+    }
+}

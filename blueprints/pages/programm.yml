@@ -1,0 +1,19 @@
+title: Spielplan
+
+sections:
+  arrangementpages:
+    type: pages
+    label: Arrangements
+    template: stmcalendar_arrangement
+  fields:
+    type: fields
+    fields:
+      programmeInfo:
+        type: info
+        label: Veranstaltungen
+        text: Die Termine und der Ticketstatus kommen aus Eventim. Verknüpfte Arrangements werden über ihre Eventim-ID gefunden.
+      kalender:
+        label: Eventim-Kalendervorschau
+        type: blocks
+        fieldsets:
+          - stmcalendar

@@ -2,6 +2,7 @@ title: Kalender
 sections:
   arrangementpages:
     type: pages
+    label: Arrangements
     template: stmcalendar_arrangement
   fields:
     type: fields

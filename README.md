@@ -1,29 +1,116 @@
-# stm-api Plugin
+# stm-api
 
-online since: –
+A Kirby 5 plugin that connects Eventim event data with editorial arrangement
+pages and the Staatstheater Mainz programme. It also reads selected production
+metadata from a local Theasoft CSV export.
 
+## Data sources
 
-## Plugin Info
-- Kirby 5 plugin  
-- Interface to Eventim/Theasoft for upcoming Staatstheater-Mainz-Website
+### Eventim
 
-## Plugin Features
+The plugin fetches the Eventim XML export from:
 
--
+`https://ticket.staatstheater-mainz.de/eventim.webshop/export/export`
 
----
+The XML is cached in Kirby's `stm.stm-api` cache under `eventim-xml` for five
+minutes. The calendar page, arrangement pages, Panel calendar block, and API
+routes reuse this cached export.
 
-## How to update:
+Eventim supplies event dates, times, venue, title, ticket URL, capacity, free
+places, and status. Ticket status is displayed as:
 
--
+- **Sold out** when the API status is `0` or no free places remain.
+- **Last tickets** when the API status is `1` or fewer than 10% of capacity
+  remains.
+- **Available** otherwise.
 
----
-  
-## 🚨 Dangerzone: change live site.
-- Site is managed via Plesk Git integration (It's separated from the main website)
+### Theasoft
 
+The plugin does **not** make a live request to Theasoft. The arrangement page
+model reads:
 
-## Changelog
+`<Kirby index root>/theaexport/productions.csv`
 
-### 1.0.0
-- released: -
+The CSV must be supplied or synchronized separately. Production rows are
+matched to an arrangement's `theasoftid`; the `Writer` column is used for the
+writer field. The model accepts `theasoftid`, `TheasoftId`, or `ProductionId`
+as the production ID column name.
+
+## How programme content is assembled
+
+1. Create a page with the `stmcalendar` template.
+2. Create arrangement pages under it with the `stmcalendar_arrangement`
+   template. Add one or more Eventim IDs and, where available, a Theasoft ID.
+3. The Eventim ID field in the Panel is populated by the plugin's
+   `/stm/eventim-ids` endpoint.
+4. On an arrangement page, the page model matches the configured Eventim IDs
+   against the XML feed and creates virtual event child pages. These event
+   pages are not individually stored in Kirby content; their dates, times,
+   venues, and ticket data come from Eventim. The arrangement's Panel page
+   section lists these generated event pages and does not allow creating
+   manual entries.
+5. Editorial arrangement fields—description, cast, credits, and Theasoft
+   writer—are combined with the generated event dates by the
+   `stmcalendar_arrangement` template.
+6. The `programm` page template uses the `ProgrammPage` model to normalize and
+   list upcoming performances. It links events to arrangements by Eventim ID
+   and displays ticket links and availability.
+7. The separate `stmcalendar` template also lists future events from the full
+   Eventim feed, grouped by month.
+
+The homepage can reuse the `programm` snippet in preview mode to show the next
+three performances. The `stmcalendar` block is available on the `programm` and
+`stmcalendar` page blueprints. Add the Eventim calendar block in the Panel to
+show events in a month grid; selecting an event opens its generated event page
+when linked to an arrangement.
+
+## Kirby routes
+
+All routes are relative to the Kirby site base URL:
+
+| Route | Response |
+| --- | --- |
+| `GET /stm/eventim-export` | Cached Eventim XML. Returns `502` if the upstream request fails. |
+| `GET /stm/eventim-ids` | JSON array of unique `{ "value", "text" }` choices for the arrangement Eventim ID field. Returns an empty array if fetching Eventim fails. |
+| `GET /stm/page-for-event/{id}` | JSON `{ "url", "title" }` for the first matching arrangement, or JSON `null` if there is no match. |
+| `GET /stm/event-page/{id}/{date}` | JSON `{ "url" }` for the generated event page matching the Eventim ID and `YYYY-MM-DD` date. Returns `404` if no linked event page exists. |
+
+## Plugin structure
+
+- `index.php` registers the Kirby routes, collection, page model, templates,
+  blueprints, and block snippet.
+- `models/ProgrammPage.php` supplies upcoming Eventim performances to the
+  programme page and homepage preview.
+- `models/StmcalendarArrangementPage.php` reads Theasoft CSV data and builds
+  virtual event child pages from Eventim.
+- `templates/pages/programm.php` is the programme page template; it uses the
+  `programm` and `programm-month` snippets.
+- `templates/pages/stmcalendar.php` renders the month-grouped programme.
+- `templates/pages/stmcalendar_arrangement.php` renders editorial details and
+  upcoming dates for one arrangement.
+- `blueprints/pages/programm.yml` defines the programme page's Panel
+  information field.
+- `src/components/blocks/calendar.vue` implements the Panel calendar block;
+  clicking an event opens its generated event page. `src/index.js` registers
+  the block.
+- `blueprints/` defines the calendar, arrangement, event, and block fields.
+
+## Building the Panel assets
+
+From this directory:
+
+```sh
+npm run build
+```
+
+For development with a file watcher:
+
+```sh
+npm run dev
+```
+
+## Deployment note
+
+The live site is managed through Plesk Git integration and is separate from
+the main website. Verify the deployment target before making production
+changes.

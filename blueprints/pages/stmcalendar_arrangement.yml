@@ -10,6 +10,8 @@ sections:
   eventpages:
     type: pages
     label: Termine
+    template: stmcalendar_arrangement_event
+    create: false
     # text: "{{ page.date.toDate('dd.MM.yyyy h:mm') }}"
 
   fields:

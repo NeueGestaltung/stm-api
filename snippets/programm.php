@@ -1,0 +1,94 @@
+<?php
+$preview = $preview ?? false;
+['events' => $events, 'available' => $available, 'now' => $now] = $programmePage->programme();
+$today = $now->format('Y-m-d');
+$monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+$weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+$programmeUrl = $programmePage->url();
+$monthLabel = static fn ($value) => $monthNames[(int)substr($value, 5) - 1] . ' ' . substr($value, 0, 4);
+
+if ($preview) {
+    $events = array_slice(array_filter($events, static fn ($event) => $event['start'] >= $now), 0, 3);
+} else {
+    $months = [$now->format('Y-m') => []];
+    foreach ($events as $event) {
+        $months[$event['start']->format('Y-m')][] = $event;
+    }
+    $keys = array_keys($months);
+    $requested = get('monat');
+    $month = is_string($requested) && isset($months[$requested]) ? $requested : $keys[0];
+    $position = array_search($month, $keys, true);
+    $events = $months[$month];
+    $navigation = [
+        ['month' => $keys[$position - 1] ?? null, 'arrow' => '←'],
+        ['month' => $keys[$position + 1] ?? null, 'arrow' => '→'],
+    ];
+}
+
+$days = [];
+foreach ($events as $index => $event) {
+    $days[$preview ? $index : $event['start']->format('Y-m-d')][] = $event;
+}
+?>
+<section class="programm<?= $preview ? ' programm--preview' : '' ?>" aria-labelledby="programm-heading">
+  <?php if ($preview): ?>
+    <h2 class="programm__heading" id="programm-heading">Kommende Aufführungen</h2>
+  <?php else: ?>
+    <h1 class="programm__heading" id="programm-heading"><?= $programmePage->title()->html() ?></h1>
+    <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl')) ?>
+  <?php endif ?>
+
+  <?php if (!$available || !$events): ?>
+    <p class="programm__empty"><?= !$available ? 'Der Spielplan ist derzeit nicht verfügbar.' : 'Keine Aufführungen geplant.' ?></p>
+  <?php else: ?>
+    <ul class="programm__days" role="list">
+      <?php foreach ($days as $performances): ?>
+        <?php $day = $performances[0]['start'] ?>
+        <li class="programm__day">
+          <time class="programm__date" datetime="<?= $day->format('Y-m-d') ?>">
+            <span><?= $day->format('Y-m-d') === $today ? 'Heute' : $weekdays[(int)$day->format('N') - 1] ?></span>
+            <span class="programm__date-number"><?= $day->format('j.n.') ?></span>
+          </time>
+          <ul class="programm__performances" role="list">
+            <?php foreach ($performances as $event): ?>
+              <li class="programm__event">
+                <h3 class="programm__title">
+                  <?php if ($event['url']): ?>
+                    <a href="<?= esc($event['url'], 'attr') ?>"><?= esc($event['title']) ?></a>
+                  <?php else: ?>
+                    <?= esc($event['title']) ?>
+                  <?php endif ?>
+                </h3>
+                <?php if ($event['venue'] !== ''): ?>
+                  <span class="programm__venue"><?= esc($event['venue']) ?></span>
+                <?php endif ?>
+                <div class="programm__details">
+                  <time datetime="<?= $event['start']->format(DATE_ATOM) ?>"><?= $event['start']->format('H:i') ?></time>
+                  <?php if ($event['genre'] !== ''): ?>
+                    <span class="programm__genre"><span aria-hidden="true">→</span> <?= esc($event['genre']) ?></span>
+                  <?php endif ?>
+                </div>
+                <?php if ($event['ticket'] || $event['status'] !== ''): ?>
+                  <div class="programm__tickets">
+                    <?php if ($event['ticket']): ?>
+                      <a href="<?= esc($event['ticket'], 'attr') ?>" aria-label="<?= esc('Tickets: ' . $event['title'] . ' am ' . $event['start']->format('d.m.Y, H:i'), 'attr') ?>">Tickets</a>
+                    <?php endif ?>
+                    <?php if ($event['status'] !== ''): ?>
+                      <span class="programm__status"><?= esc($event['status']) ?></span>
+                    <?php endif ?>
+                  </div>
+                <?php endif ?>
+              </li>
+            <?php endforeach ?>
+          </ul>
+        </li>
+      <?php endforeach ?>
+    </ul>
+  <?php endif ?>
+
+  <?php if ($preview): ?>
+    <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>">Zum Spielplan</a></div>
+  <?php elseif ($events && count($keys) > 1): ?>
+    <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl')) ?>
+  <?php endif ?>
+</section>
