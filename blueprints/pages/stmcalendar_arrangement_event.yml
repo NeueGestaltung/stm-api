@@ -34,16 +34,15 @@ columns:
         label: Termin ausblenden
         type: toggle
         default: false
-      premiere:
-        label: Ist Premiere
-        type: toggle
-        default: false
       event_status:
         label: Veranstaltungsstatus
         type: select
         options:
-          zum-letzten-mal: Zum letzten Mal
+          premiere: Premiere
           wiederaufnahme: Wiederaufnahme
+          zum-letzten-mal: Zum letzten Mal
+          abgesagt: Abgesagt
+          festival: Festival
       eventimdata:
         label: Eventim-Rohdaten (XML)
         type: textarea

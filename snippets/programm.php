@@ -51,6 +51,19 @@ foreach ($events as $index => $event) {
           </time>
           <ul class="programm__performances" role="list">
             <?php foreach ($performances as $event): ?>
+              <?php
+              $tags = [];
+              $statusLabels = [
+                  'premiere' => 'Premiere',
+                  'wiederaufnahme' => 'Wiederaufnahme',
+                  'zum-letzten-mal' => 'Zum letzten Mal',
+                  'abgesagt' => 'Abgesagt',
+                  'festival' => 'Festival',
+              ];
+              if (isset($statusLabels[$event['event_status']])) {
+                  $tags[$event['event_status']] = $statusLabels[$event['event_status']];
+              }
+              ?>
               <li class="programm__event">
                 <h3 class="programm__title">
                   <?php if ($event['url']): ?>
@@ -68,9 +81,16 @@ foreach ($events as $index => $event) {
                     <span class="programm__genre"><span aria-hidden="true">→</span> <?= esc($event['genre']) ?></span>
                   <?php endif ?>
                 </div>
-                <?php if ($event['ticket'] || $event['status'] !== ''): ?>
+                <?php if ($tags || $event['ticket'] || $event['status'] !== ''): ?>
                   <?php $lowTickets = $event['ticket'] && $event['status'] === 'Letzte Tickets' ?>
                   <div class="programm__tickets">
+                    <?php if ($tags): ?>
+                      <div class="programm__tags">
+                        <?php foreach ($tags as $type => $label): ?>
+                          <span class="programm__tag programm__tag--<?= esc($type, 'attr') ?>"><?= esc($label) ?></span>
+                        <?php endforeach ?>
+                      </div>
+                    <?php endif ?>
                     <?php if ($event['ticket']): ?>
                       <?php $ticketLabel = $lowTickets ? 'Letzte Tickets' : 'Tickets' ?>
                       <a<?= $lowTickets ? ' class="programm__ticket--low"' : '' ?> href="<?= esc($event['ticket'], 'attr') ?>" aria-label="<?= esc($ticketLabel . ': ' . $event['title'] . ' am ' . $event['start']->format('d.m.Y, H:i'), 'attr') ?>"><?= $ticketLabel ?></a>

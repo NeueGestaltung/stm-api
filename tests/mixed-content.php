@@ -71,7 +71,6 @@ try {
     $event = $event->update([
         'beschreibung' => 'Saved description',
         'event_hide' => true,
-        'premiere' => true,
         'event_status' => 'zum-letzten-mal',
         'time' => '00:00',
     ]);
@@ -80,7 +79,7 @@ try {
     check(($stored['uuid'] ?? null) === 'existing-event-uuid', 'Panel update lost local UUID');
     check(array_intersect(['title', 'eventimid', 'date', 'time'], array_keys($stored)) === [], 'Panel update wrote imported fields');
     check($event->time()->value() === '19:30', 'Panel update lost virtual time');
-    check($event->event_hide()->bool() && $event->premiere()->bool(), 'Editable toggles were not saved');
+    check($event->event_hide()->bool(), 'Editable hide toggle was not saved');
     check($stored['event_status'] === 'zum-letzten-mal', 'Editorial event status was not persisted');
 
     $event->version('changes')->save(['beschreibung' => 'Unpublished description', 'time' => '00:00']);
@@ -93,7 +92,7 @@ try {
     $reloaded = $arrangement->clone()->children();
     check($reloaded->find('123-20261125')->beschreibung()->value() === 'Saved description', 'Reload lost saved editorial content');
     check($reloaded->find('123-20261125')->time()->value() === '20:30', 'Reload did not refresh Eventim data');
-    check($reloaded->find('123-20261125')->event_hide()->bool() && $reloaded->find('123-20261125')->premiere()->bool(), 'Feed refresh lost editorial toggles');
+    check($reloaded->find('123-20261125')->event_hide()->bool(), 'Feed refresh lost editorial hide toggle');
     check($reloaded->find('123-20261126')->uuid()->id() === $uuid, 'Virtual UUID changed on reload');
 
     $savedNewEvent = $reloaded->find('123-20261126')->update(['beschreibung' => 'New local description', 'event_status' => 'wiederaufnahme']);

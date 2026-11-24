@@ -46,9 +46,14 @@ final class ProgrammPage extends Page
         }
 
         $arrangements = [];
+        $productions = [];
         foreach ($this->site()->index()->filterBy('intendedTemplate', 'stmcalendar_arrangement') as $arrangement) {
             foreach ($arrangement->eventimid()->split() as $id) {
-                $arrangements[$id] = $arrangement->url();
+                $arrangements[$id] = $arrangement;
+            }
+            $productionId = trim($arrangement->eventimproduktion()->value() ?? '');
+            if ($productionId !== '') {
+                $productions[$productionId] = $arrangement;
             }
         }
 
@@ -78,6 +83,8 @@ final class ProgrammPage extends Page
             $soldOut = $status === '0' || (isset($event->absolutfreieplaetze) && $free === 0);
             $low = $status === '1' || ($capacity > 0 && $free / $capacity < 0.1);
             $production = trim((string)$event->produktion);
+            $arrangement = $arrangements[$id] ?? $productions[$production] ?? null;
+            $eventPage = $arrangement?->children()->find($id . '-' . $start->format('Ymd'));
             $ticket = trim((string)$event->ticketlink);
             if (!filter_var($ticket, FILTER_VALIDATE_URL) || !in_array(parse_url($ticket, PHP_URL_SCHEME), ['http', 'https'], true)) {
                 $ticket = ctype_digit($production) && (int)$production > 0
@@ -89,11 +96,12 @@ final class ProgrammPage extends Page
             $events[] = [
                 'start' => $start,
                 'title' => $title,
-                'url' => $arrangements[$id] ?? null,
+                'url' => $arrangement?->url(),
                 'venue' => $venue === 'U 17' ? 'U17' : $venue,
                 'genre' => trim((string)$event->genre) ?: ($genres[(string)$event->kunstgattung] ?? ''),
                 'ticket' => $soldOut ? null : $ticket,
                 'status' => $soldOut ? 'Ausverkauft' : ($low ? 'Letzte Tickets' : ''),
+                'event_status' => $eventPage?->event_status()->value() ?? '',
             ];
         }
 

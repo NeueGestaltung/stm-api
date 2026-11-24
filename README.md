@@ -69,15 +69,16 @@ as the production ID column name.
    generated event pages and does not allow creating manual entries.
    All imported fields are disabled in the event blueprint; the full original
    event XML is also shown read-only. Editors can save `event_hide` (hide this
-   event), `premiere` (premiere), and `event_status` (`zum-letzten-mal` or
-   `wiederaufnahme`) alongside the description. These fields are Panel-only
-   metadata for now: public filtering and status labels are unchanged.
+   event) and one `event_status` (`premiere`, `wiederaufnahme`,
+   `zum-letzten-mal`, `abgesagt`, or `festival`) alongside the description. The
+   programme displays the selected status as a tag; `event_hide` is not yet
+   applied publicly and `abgesagt` does not change ticket availability.
 5. Editorial arrangement fields—description, cast, credits, and Theasoft
    writer—are combined with the generated event dates by the
    `stmcalendar_arrangement` template.
 6. The `programm` page template uses the `ProgrammPage` model to normalize and
    list upcoming performances. It links events to arrangements by Eventim ID
-   and displays ticket links and availability.
+   or production ID and displays editorial tags, ticket links and availability.
 7. The separate `stmcalendar` template also lists future events from the full
    Eventim feed, grouped by month.
 
@@ -131,6 +132,8 @@ From the website root, run `php site/plugins/stm-api/tests/mixed-content.php`.
 The test uses temporary content and a fixture feed to check local descriptions,
 files, UUIDs, Panel saves, unpublished changes, and updated Eventim data without
 modifying the site's content.
+Run `php site/plugins/stm-api/tests/programm-tags.php` to check per-date
+editorial tags and production-linked performances in the programme.
 Run `node --test site/plugins/stm-api/tests/calendar.test.cjs` from the website
 root to check calendar click feedback and navigation.
 
