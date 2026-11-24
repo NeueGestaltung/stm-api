@@ -5,8 +5,14 @@ use Kirby\Http\Remote;
 
 final class ProgrammPage extends Page
 {
+    protected ?array $programme = null;
+
     public function programme(): array
     {
+        if ($this->programme !== null) {
+            return $this->programme;
+        }
+
         $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Berlin'));
         $cache = $this->kirby()->cache('stm.stm-api');
         $source = $cache->get('eventim-xml');
@@ -16,7 +22,7 @@ final class ProgrammPage extends Page
             try {
                 $response = Remote::get(
                     'https://ticket.staatstheater-mainz.de/eventim.webshop/export/export',
-                    ['encoding' => '', 'timeout' => 5]
+                    ['encoding' => '', 'timeout' => 10]
                 );
                 if ($response->code() === 200) {
                     $source = $response->content();
@@ -33,7 +39,7 @@ final class ProgrammPage extends Page
                 error_log('Spielplan: Eventim export unavailable or invalid.');
                 $cache->set('programm-feed-error', true, 1);
             }
-            return ['now' => $now, 'events' => [], 'available' => false];
+            return $this->programme = ['now' => $now, 'events' => [], 'available' => false];
         }
         if ($fresh) {
             $cache->set('eventim-xml', $source, 5);
@@ -92,6 +98,6 @@ final class ProgrammPage extends Page
         }
 
         usort($events, static fn ($a, $b) => $a['start'] <=> $b['start']);
-        return ['now' => $now, 'events' => $events, 'available' => true];
+        return $this->programme = ['now' => $now, 'events' => $events, 'available' => true];
     }
 }

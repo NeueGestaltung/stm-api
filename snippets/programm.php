@@ -5,7 +5,7 @@ $today = $now->format('Y-m-d');
 $monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 $weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 $programmeUrl = $programmePage->url();
-$monthLabel = static fn ($value) => $monthNames[(int)substr($value, 5) - 1] . ' ' . substr($value, 0, 4);
+$monthLabel = static fn ($value, $withYear = true) => $monthNames[(int)substr($value, 5) - 1] . ($withYear ? ' ' . substr($value, 0, 4) : '');
 
 if ($preview) {
     $events = array_slice(array_filter($events, static fn ($event) => $event['start'] >= $now), 0, 3);

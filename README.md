@@ -16,6 +16,11 @@ The XML is cached in Kirby's `stm.stm-api` cache under `eventim-xml` for five
 minutes. The calendar page, arrangement pages, Panel calendar block, and API
 routes reuse this cached export.
 
+The programme page waits up to ten seconds for Eventim when the XML cache is
+empty. It also caches its computed programme result on the page instance for
+the current request, avoiding repeated XML parsing and event normalization.
+Failed requests retain the existing one-minute retry cooldown.
+
 Eventim supplies event dates, times, venue, title, ticket URL, capacity, free
 places, and status. Ticket status is displayed as:
 
