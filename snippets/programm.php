@@ -90,6 +90,8 @@ foreach ($events as $index => $event) {
       </button>
       <button class="programm__filter programm__filter--apply" type="submit">Filter anwenden</button>
     </form>
+    <p class="programm__empty" data-programme-status role="status" hidden></p>
+    <div data-programme-results>
   <?php endif ?>
 
   <?php if (!$available || !$events): ?>
@@ -126,14 +128,16 @@ foreach ($events as $index => $event) {
                     <?= esc($event['title']) ?>
                   <?php endif ?>
                 </h3>
-                <?php if ($event['venue'] !== ''): ?>
-                  <span class="programm__venue"><?= esc($event['venue']) ?></span>
-                <?php endif ?>
-                <div class="programm__details">
-                  <time datetime="<?= $event['start']->format(DATE_ATOM) ?>"><?= $event['start']->format('H:i') ?></time>
-                  <?php if ($event['genre'] !== ''): ?>
-                    <span class="programm__genre"><span aria-hidden="true">→</span> <?= esc($event['genre']) ?></span>
+                <div class="programm__event-info">
+                  <?php if ($event['venue'] !== ''): ?>
+                    <span class="programm__venue"><?= esc($event['venue']) ?></span>
                   <?php endif ?>
+                  <div class="programm__details">
+                    <time datetime="<?= $event['start']->format(DATE_ATOM) ?>"><?= $event['start']->format('H:i') ?></time>
+                    <?php if ($event['genre'] !== ''): ?>
+                      <span class="programm__genre"><span aria-hidden="true">→</span> <?= esc($event['genre']) ?></span>
+                    <?php endif ?>
+                  </div>
                 </div>
                 <?php if ($tags || $event['ticket'] || $event['status'] !== ''): ?>
                   <?php $lowTickets = $event['ticket'] && $event['status'] === 'Letzte Tickets' ?>
@@ -166,5 +170,8 @@ foreach ($events as $index => $event) {
     <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>">Zum Spielplan</a></div>
   <?php elseif ($events && count($keys) > 1): ?>
     <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
+  <?php endif ?>
+  <?php if (!$preview): ?>
+    </div>
   <?php endif ?>
 </section>

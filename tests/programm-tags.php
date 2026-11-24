@@ -70,6 +70,8 @@ try {
 
     $_GET['monat'] = $first->format('Y-m');
     $html = snippet('programm', ['programmePage' => $programmePage], true);
+    check(substr_count($html, 'data-programme-results') === 1, 'Full programme is missing its results region');
+    check(str_contains($html, 'data-programme-status role="status" hidden'), 'Programme update status is missing');
     check(substr_count($html, 'programm__tag--premiere') === 1, 'Premiere tag was not rendered exactly once');
     check(substr_count($html, 'programm__tag--zum-letzten-mal') === 1, 'Last-performance tag was not rendered exactly once');
     check(substr_count($html, 'programm__tag--wiederaufnahme') === 1, 'Revival tag was not rendered exactly once');
@@ -79,6 +81,7 @@ try {
     check(str_contains($html, 'Ausverkauft'), 'Editorial tags displaced the sold-out status');
     $preview = snippet('programm', ['programmePage' => $programmePage, 'preview' => true], true);
     check(str_contains($preview, 'programm__tag--premiere') && str_contains($preview, 'programm__tag--wiederaufnahme'), 'Preview lost editorial tags');
+    check(!str_contains($preview, 'data-programme-results'), 'Filter results region appeared in the homepage preview');
 
     $renderFiltered = static function (array $filters) use ($app, $programmePage, $first): string {
         $_GET = ['monat' => $first->format('Y-m'), 'filter' => $filters, 'filterstufe' => '2'];

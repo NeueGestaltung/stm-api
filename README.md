@@ -82,7 +82,9 @@ as the production ID column name.
    Its programme filters combine selected genres and venues with OR within each
    group and AND across groups, premiere, and last-ticket filters. The Oper
    filter includes Eventim's Musiktheater category; the Datum filter is not yet
-   available. Filter selections are retained when changing months.
+   available. Filter selections are retained when changing months and stored
+   in the URL. With JavaScript enabled, changing a filter updates the results
+   without reloading the page; the form also works without JavaScript.
 7. The separate `stmcalendar` template also lists future events from the full
    Eventim feed, grouped by month.
 
