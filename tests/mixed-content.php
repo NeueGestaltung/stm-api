@@ -1,0 +1,144 @@
+<?php
+
+require dirname(__DIR__, 4) . '/kirby/bootstrap.php';
+
+use Kirby\Cms\App;
+use Kirby\Cms\Language;
+use Kirby\Content\VersionCache;
+use Kirby\Content\VersionId;
+use Kirby\Data\Data;
+use Kirby\Filesystem\Dir;
+use Kirby\Filesystem\F;
+
+function check(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$root = sys_get_temp_dir() . '/stm-mixed-content-' . bin2hex(random_bytes(8));
+$plugin = dirname(__DIR__);
+
+try {
+    F::write($root . '/content/site.txt', "Title: Test\n");
+    F::write($root . '/content/calendar/stmcalendar.txt', "Title: Calendar\n");
+    F::write($root . '/content/calendar/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n");
+    $localRoot = $root . '/content/calendar/arrangement/123-20261125';
+    F::write($localRoot . '/stmcalendar_arrangement_event.txt', "Beschreibung: Local description\n\n----\n\nUuid: existing-event-uuid\n");
+    F::write($localRoot . '/image.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    $localRoot = realpath($localRoot);
+
+    require $plugin . '/index.php';
+    $app = new App([
+        'roots' => ['index' => $root],
+        'options' => ['cache.pages' => false],
+    ]);
+
+    $feed = static fn (string $time) => '<eventiminhouseweb>'
+        . '<veranstaltung id="123"><produktion>42</produktion><datum>25.11.2026</datum><veranstaltungsbeginn>' . $time . '</veranstaltungsbeginn><titel>Imported title</titel></veranstaltung>'
+        . '<veranstaltung id="123"><datum>26.11.2026</datum><veranstaltungsbeginn>2000</veranstaltungsbeginn><titel>Second event</titel></veranstaltung>'
+        . '<veranstaltung id="124"><produktion>42</produktion><datum>27.11.2026</datum><veranstaltungsbeginn>2000</veranstaltungsbeginn><titel>Production-linked event</titel><spielstaette>Test venue</spielstaette><hinweis>Imported note</hinweis></veranstaltung>'
+        . '<veranstaltung id="125"><produktion>43</produktion><datum>27.11.2026</datum><veranstaltungsbeginn>2000</veranstaltungsbeginn><titel>Unrelated production</titel></veranstaltung>'
+        . '<veranstaltung><produktion>0</produktion><titel>Invalid production</titel></veranstaltung>'
+        . '</eventiminhouseweb>';
+    $app->cache('stm.stm-api')->set('eventim-xml', $feed('1930'), 5);
+    $arrangement = $app->page('calendar/arrangement');
+    $events = $arrangement->children();
+    check($events->count() === 3, 'Expected two individually linked events and one production-linked event');
+    check($events->find('124-20261127') !== null && $events->find('125-20261127') === null, 'Production linking included the wrong events');
+    $event = $events->find('123-20261125');
+    check($event->root() === $localRoot, 'Local unlisted folder was not preserved');
+    check($event->beschreibung()->value() === 'Local description', 'Local description was lost');
+    check($event->time()->value() === '19:30', 'Virtual time is missing');
+    check($event->uuid()->id() === 'existing-event-uuid', 'Local UUID changed');
+    check($event->file('image.svg') !== null, 'Local file is missing');
+
+    $unsaved = $events->find('123-20261126');
+    $uuid = $unsaved->uuid()->id();
+    check(!$unsaved->exists(), 'Reading a virtual UUID created a local folder');
+    check($unsaved->clone()->uuid()->id() === $uuid, 'Virtual UUID changed on clone');
+    check($event->clone()->time()->value() === '19:30', 'Clone lost virtual fields');
+
+    $app->impersonate('kirby');
+    $section = $arrangement->blueprint()->section('eventpages');
+    check($section->total() === 3 && count($section->data()) === 3, 'Panel Termine section does not list every linked event');
+    foreach (array_keys($event->storage()->readVirtual(VersionId::latest(), Language::single())) as $field) {
+        if ($field !== 'uuid') {
+            check($event->blueprint()->field($field)['disabled'] === true, 'Imported field is editable: ' . $field);
+        }
+    }
+    $event = $event->update([
+        'beschreibung' => 'Saved description',
+        'event_hide' => true,
+        'premiere' => true,
+        'event_status' => 'zum-letzten-mal',
+        'time' => '00:00',
+    ]);
+    $stored = Data::read($localRoot . '/stmcalendar_arrangement_event.txt');
+    check($stored['beschreibung'] === 'Saved description', 'Panel update did not persist description');
+    check(($stored['uuid'] ?? null) === 'existing-event-uuid', 'Panel update lost local UUID');
+    check(array_intersect(['title', 'eventimid', 'date', 'time'], array_keys($stored)) === [], 'Panel update wrote imported fields');
+    check($event->time()->value() === '19:30', 'Panel update lost virtual time');
+    check($event->event_hide()->bool() && $event->premiere()->bool(), 'Editable toggles were not saved');
+    check($stored['event_status'] === 'zum-letzten-mal', 'Editorial event status was not persisted');
+
+    $event->version('changes')->save(['beschreibung' => 'Unpublished description', 'time' => '00:00']);
+    $changes = Data::read($localRoot . '/_changes/stmcalendar_arrangement_event.txt');
+    check($changes['beschreibung'] === 'Unpublished description' && !isset($changes['time']), 'Changes wrote imported fields');
+    check($event->version('changes')->read()['time'] === '19:30', 'Changes lost virtual defaults');
+
+    VersionCache::reset();
+    $app->cache('stm.stm-api')->set('eventim-xml', $feed('2030'), 5);
+    $reloaded = $arrangement->clone()->children();
+    check($reloaded->find('123-20261125')->beschreibung()->value() === 'Saved description', 'Reload lost saved editorial content');
+    check($reloaded->find('123-20261125')->time()->value() === '20:30', 'Reload did not refresh Eventim data');
+    check($reloaded->find('123-20261125')->event_hide()->bool() && $reloaded->find('123-20261125')->premiere()->bool(), 'Feed refresh lost editorial toggles');
+    check($reloaded->find('123-20261126')->uuid()->id() === $uuid, 'Virtual UUID changed on reload');
+
+    $savedNewEvent = $reloaded->find('123-20261126')->update(['beschreibung' => 'New local description', 'event_status' => 'wiederaufnahme']);
+    $newContent = Data::read($savedNewEvent->root() . '/stmcalendar_arrangement_event.txt');
+    check($newContent['beschreibung'] === 'New local description' && $newContent['uuid'] === $uuid, 'First save did not persist editorial content and identity');
+    check(array_intersect(['title', 'date', 'time'], array_keys($newContent)) === [], 'First save wrote imported fields');
+    check($newContent['event_status'] === 'wiederaufnahme', 'Revival status did not persist on first save');
+
+    $missingArrangement = $app->call('stm/event-page/999/2026-11-25', 'GET');
+    check($missingArrangement->code() === 404 && json_decode($missingArrangement->body(), true)['code'] === 'arrangement_required', 'Missing arrangement did not produce the info response');
+    $missingDate = $app->call('stm/event-page/123/2026-12-01', 'GET');
+    check($missingDate->code() === 404 && json_decode($missingDate->body(), true)['code'] === 'event_not_found', 'Existing arrangement was incorrectly reported as missing');
+    $linkedEvent = $app->call('stm/event-page/124/2026-11-27', 'GET');
+    check($linkedEvent->code() === 200 && isset(json_decode($linkedEvent->body(), true)['url']), 'Production-linked event route failed');
+
+    $productionOptions = $app->call('stm/eventim-productions', 'GET');
+    check($productionOptions->code() === 200 && json_decode($productionOptions->body(), true) === [
+        ['value' => '42', 'text' => '42 – Imported title'],
+        ['value' => '43', 'text' => '43 – Unrelated production'],
+    ], 'Production options did not deduplicate valid IDs and expose the expected labels');
+    $productionField = $arrangement->blueprint()->field('eventimproduktion');
+    $productionField['options'] = array_column(json_decode($productionOptions->body(), true), 'text', 'value');
+    $form = new Kirby\Form\Form(
+        fields: ['eventimproduktion' => $productionField],
+        model: $arrangement
+    );
+    $form->submit(['eventimproduktion' => ['42']]);
+    $form->validate();
+    $savedArrangement = $arrangement->save($form->toStoredValues());
+    check($savedArrangement->eventimproduktion()->value() === '42', 'Tags field changed the stored production-ID format');
+    check($savedArrangement->children()->count() === 3, 'Tags selection broke production-linked events');
+
+    foreach (['eventimid', 'eventimproduktion'] as $name) {
+        $field = $arrangement->blueprint()->field($name);
+        $field['options'] = ['42' => 'First ID', '43' => 'Second ID'];
+        $limitForm = new Kirby\Form\Form(fields: [$name => $field], model: $arrangement);
+        $limitForm->submit([$name => ['42']]);
+        check($limitForm->errors() === [], 'Single ID was rejected for ' . $name);
+        $limitForm->submit([$name => ['42', '43']]);
+        check(isset($limitForm->errors()[$name]['message']['max']), 'Two IDs were accepted for ' . $name);
+    }
+
+    echo "PASS: production-linked Termine, read-only imports, editorial fields, mixed content, Panel saves and feed refresh.\n";
+} finally {
+    if (is_dir($root)) {
+        Dir::remove($root);
+    }
+}

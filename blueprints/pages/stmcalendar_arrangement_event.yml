@@ -30,6 +30,25 @@ columns:
         label: Beschreibung
         type: textarea
         size: medium
+      event_hide:
+        label: Termin ausblenden
+        type: toggle
+        default: false
+      premiere:
+        label: Ist Premiere
+        type: toggle
+        default: false
+      event_status:
+        label: Veranstaltungsstatus
+        type: select
+        options:
+          zum-letzten-mal: Zum letzten Mal
+          wiederaufnahme: Wiederaufnahme
+      eventimdata:
+        label: Eventim-Rohdaten (XML)
+        type: textarea
+        size: large
+        disabled: true
 
   sidebarEventim:
     width: 1/3
@@ -54,6 +73,22 @@ columns:
         label: Spielort
         type: text
         disabled: true
+      spielstaette:
+        label: Spielstätte
+        type: text
+        disabled: true
+      produktion:
+        label: Produktions-ID
+        type: text
+        disabled: true
+      kunstgattung:
+        label: Kunstgattung (ID)
+        type: text
+        disabled: true
+      cmsveranstnr:
+        label: CMS-Veranstaltungsnummer
+        type: text
+        disabled: true
       veranstalter:
         label: Veranstalter
         type: text
@@ -73,4 +108,20 @@ columns:
       apistatus:
         label: Status (API)
         type: number
+        disabled: true
+      zusatzleistung:
+        label: Zusatzleistung
+        type: text
+        disabled: true
+      zusatzleistungfreieplaetze:
+        label: Freie Plätze (Zusatzleistung)
+        type: number
+        disabled: true
+      preiskategorie:
+        label: Preiskategorie
+        type: text
+        disabled: true
+      hinweis:
+        label: Hinweis (Eventim)
+        type: textarea
         disabled: true

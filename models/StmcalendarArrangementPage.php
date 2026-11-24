@@ -79,8 +79,9 @@ class StmcalendarArrangementPage extends Page
 
         $children = parent::children();
         $eventimIds = $this->eventimid()->split();
+        $productionId = trim($this->eventimproduktion()->value() ?? '');
 
-        if (empty($eventimIds)) {
+        if (empty($eventimIds) && $productionId === '') {
             return $this->eventChildren = $children;
         }
 
@@ -108,11 +109,18 @@ class StmcalendarArrangementPage extends Page
         }
 
         $pages = new Pages();
+        $localPages = [];
+        foreach ($children as $child) {
+            $localPages[$child->slug()] = $child;
+        }
 
         foreach ($xml->veranstaltung ?? [] as $v) {
             $id = (string) ($v->attributes()['id'] ?? ''); 
 
-            if ($id === '' || !in_array($id, $eventimIds, true)) {
+            if ($id === '' || (
+                !in_array($id, $eventimIds, true) &&
+                ($productionId === '' || trim((string)$v->produktion) !== $productionId)
+            )) {
                 continue;
             }
 
@@ -135,14 +143,16 @@ class StmcalendarArrangementPage extends Page
 
             // Slug: eventimid + date so the same ID on different days gets unique slugs
             $slug = $id . '-' . str_replace('-', '', $date);
+            $localPage = $localPages[$slug] ?? null;
 
             $page = Page::factory([
                 'slug'     => $slug,
                 'template' => 'stmcalendar_arrangement_event',
                 'model'    => 'stmcalendar_arrangement_event',
                 'parent'   => $this,
-                'num'      => 0,
-                'content'  => [
+                'num'      => $localPage ? $localPage->num() : 0,
+                'root'     => $localPage?->root(),
+                'virtualContent' => [
                     'title'        => $date . " - " . trim((string) ($v->titel ?? $id)),
                     'eventimid'    => $id,
                     'date'         => $date,
@@ -156,6 +166,15 @@ class StmcalendarArrangementPage extends Page
                     'kapazitaet'   => trim((string) ($v->kapazitaet ?? '')),
                     'freieplaetze' => trim((string) ($v->absolutfreieplaetze ?? '')),
                     'apistatus'    => trim((string) ($v->status ?? '')),
+                    'spielstaette' => trim((string) ($v->spielstaette ?? '')),
+                    'produktion'   => trim((string) ($v->produktion ?? '')),
+                    'kunstgattung' => trim((string) ($v->kunstgattung ?? '')),
+                    'cmsveranstnr' => trim((string) ($v->cmsveranstnr ?? '')),
+                    'zusatzleistung' => trim((string) ($v->zusatzleistung ?? '')),
+                    'zusatzleistungfreieplaetze' => trim((string) ($v->zusatzleistungfreieplaetze ?? '')),
+                    'preiskategorie' => trim((string) ($v->preiskategorie ?? '')),
+                    'hinweis'      => trim((string) ($v->hinweis ?? '')),
+                    'eventimdata'  => $v->asXML(),
                 ],
             ]);
 

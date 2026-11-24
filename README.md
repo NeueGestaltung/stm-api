@@ -45,15 +45,33 @@ as the production ID column name.
 
 1. Create a page with the `stmcalendar` template.
 2. Create arrangement pages under it with the `stmcalendar_arrangement`
-   template. Add one or more Eventim IDs and, where available, a Theasoft ID.
+   template. Select at most one Eventim event ID and one Eventim production ID
+   and, where available, add a Theasoft ID.
+   To include every performance of a production, set `eventimproduktion` to
+   its Eventim production ID. Individual `eventimid` selections still work
+   alongside this; event IDs identify individual dates and can disappear
+   from the feed after the performance.
 3. The Eventim ID field in the Panel is populated by the plugin's
-   `/stm/eventim-ids` endpoint.
+   `/stm/eventim-ids` endpoint. The production-ID field is a single-value tags
+   selector populated by `/stm/eventim-productions`; options show
+   `{production ID} – {title}` and deduplicate dates of the same production.
 4. On an arrangement page, the page model matches the configured Eventim IDs
    against the XML feed and creates virtual event child pages. These event
-   pages are not individually stored in Kirby content; their dates, times,
-   venues, and ticket data come from Eventim. The arrangement's Panel page
-   section lists these generated event pages and does not allow creating
-   manual entries.
+   pages use mixed storage: dates, times, venues, and ticket data come from
+   Eventim in memory, while the editable event description and files are
+   stored locally. Matching uses the existing `{eventim-id}-{YYYYMMDD}` slug
+   and preserves the local folder. Local fields take precedence over virtual
+   defaults, as in Kirby's
+   [merging content sources guide](https://getkirby.com/docs/guide/virtual-content/merging-virtual-and-local-content).
+   Saving an event excludes imported fields from both published content and
+   unpublished changes. Unsaved events have deterministic UUIDs; existing
+   local UUIDs are preserved. The arrangement's Panel page section lists these
+   generated event pages and does not allow creating manual entries.
+   All imported fields are disabled in the event blueprint; the full original
+   event XML is also shown read-only. Editors can save `event_hide` (hide this
+   event), `premiere` (premiere), and `event_status` (`zum-letzten-mal` or
+   `wiederaufnahme`) alongside the description. These fields are Panel-only
+   metadata for now: public filtering and status labels are unchanged.
 5. Editorial arrangement fields—description, cast, credits, and Theasoft
    writer—are combined with the generated event dates by the
    `stmcalendar_arrangement` template.
@@ -67,7 +85,9 @@ The homepage can reuse the `programm` snippet in preview mode to show the next
 three performances. The `stmcalendar` block is available on the `programm` and
 `stmcalendar` page blueprints. Add the Eventim calendar block in the Panel to
 show events in a month grid; selecting an event opens its generated event page
-when linked to an arrangement.
+when linked to an arrangement. If no arrangement is linked, the calendar shows
+the info message "Das Arrangement »{event title}« muss zuerst unter
+»Arrangements« angelegt und mit Eventim verknüpft werden."
 
 ## Kirby routes
 
@@ -77,8 +97,9 @@ All routes are relative to the Kirby site base URL:
 | --- | --- |
 | `GET /stm/eventim-export` | Cached Eventim XML. Returns `502` if the upstream request fails. |
 | `GET /stm/eventim-ids` | JSON array of unique `{ "value", "text" }` choices for the arrangement Eventim ID field. Returns an empty array if fetching Eventim fails. |
+| `GET /stm/eventim-productions` | JSON array of unique production `{ "value", "text" }` choices from the shared cached export. Returns `502` if the export is unavailable or invalid. |
 | `GET /stm/page-for-event/{id}` | JSON `{ "url", "title" }` for the first matching arrangement, or JSON `null` if there is no match. |
-| `GET /stm/event-page/{id}/{date}` | JSON `{ "url" }` for the generated event page matching the Eventim ID and `YYYY-MM-DD` date. Returns `404` if no linked event page exists. |
+| `GET /stm/event-page/{id}/{date}` | JSON `{ "url" }` for the generated event page matching the Eventim ID and `YYYY-MM-DD` date. Returns `404` with `code: "arrangement_required"` if no arrangement is linked, or `code: "event_not_found"` if the arrangement exists but the date is missing. |
 
 ## Plugin structure
 
@@ -88,6 +109,10 @@ All routes are relative to the Kirby site base URL:
   programme page and homepage preview.
 - `models/StmcalendarArrangementPage.php` reads Theasoft CSV data and builds
   virtual event child pages from Eventim.
+- `models/StmcalendarArrangementEventPage.php` initializes the mixed content
+  layer, including when Kirby clones an event during a Panel save.
+- `src/MixedStorage.php` merges local and virtual fields and only writes local
+  fields to disk.
 - `templates/pages/programm.php` is the programme page template; it uses the
   `programm` and `programm-month` snippets.
 - `templates/pages/stmcalendar.php` renders the month-grouped programme.
@@ -99,6 +124,15 @@ All routes are relative to the Kirby site base URL:
   clicking an event opens its generated event page. `src/index.js` registers
   the block.
 - `blueprints/` defines the calendar, arrangement, event, and block fields.
+
+## Testing mixed content
+
+From the website root, run `php site/plugins/stm-api/tests/mixed-content.php`.
+The test uses temporary content and a fixture feed to check local descriptions,
+files, UUIDs, Panel saves, unpublished changes, and updated Eventim data without
+modifying the site's content.
+Run `node --test site/plugins/stm-api/tests/calendar.test.cjs` from the website
+root to check calendar click feedback and navigation.
 
 ## Building the Panel assets
 

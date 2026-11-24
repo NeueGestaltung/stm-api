@@ -12,7 +12,9 @@ sections:
     label: Termine
     template: stmcalendar_arrangement_event
     create: false
-    # text: "{{ page.date.toDate('dd.MM.yyyy h:mm') }}"
+    sortBy: date asc time asc
+    text: "{{ page.date.toDate('d.m.Y') }} – {{ page.time }}"
+    info: "{{ page.spielort }}"
 
   fields:
     type: fields
@@ -20,11 +22,21 @@ sections:
       eventimid:
         label: Eventim ID
         type: tags
-        # max: 2
+        max: 1
         help: "Das sind die IDs der Events "
         options:
           type: api
           url: "{{ site.url }}/stm/eventim-ids"
+          text: "{{ item.text }}"
+          value: "{{ item.value }}"
+      eventimproduktion:
+        label: Eventim Produktions-ID
+        type: tags
+        max: 1
+        help: "Verknüpft alle Termine dieser Produktion, auch wenn sich die einzelnen Event-IDs ändern."
+        options:
+          type: api
+          url: "{{ site.url }}/stm/eventim-productions"
           text: "{{ item.text }}"
           value: "{{ item.value }}"
       theasoftid:

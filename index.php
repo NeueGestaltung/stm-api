@@ -1,7 +1,9 @@
 <?php
 
 load([
+  'Stm\\Api\\MixedStorage' => __DIR__ . '/src/MixedStorage.php',
   'StmcalendarArrangementPage' => __DIR__ . '/models/StmcalendarArrangementPage.php',
+  'StmcalendarArrangementEventPage' => __DIR__ . '/models/StmcalendarArrangementEventPage.php',
   'ProgrammPage' => __DIR__ . '/models/ProgrammPage.php',
 ]);
 
@@ -16,6 +18,7 @@ Kirby::plugin('stm/stm-api', [
   ],
   'pageModels' => [
     'stmcalendar_arrangement' => 'StmcalendarArrangementPage',
+    'stmcalendar_arrangement_event' => 'StmcalendarArrangementEventPage',
     'programm' => 'ProgrammPage',
   ],
   'blueprints' => [
@@ -66,7 +69,10 @@ Kirby::plugin('stm/stm-api', [
       'action'  => function (string $id) {
         $pages = kirby()->collection('arrangements');
         foreach ($pages as $page) {
-          if (in_array($id, $page->eventimid()->split(), true)) {
+          if (
+            in_array($id, $page->eventimid()->split(), true) ||
+            $page->children()->findBy('eventimid', $id) !== null
+          ) {
             return \Kirby\Http\Response::json([
               'url'   => $page->panel()->url(),
               'title' => $page->title()->value(),
@@ -84,16 +90,17 @@ Kirby::plugin('stm/stm-api', [
           return \Kirby\Http\Response::json(['error' => 'Invalid date'], 400);
         }
 
+        $arrangementFound = false;
         foreach (kirby()->collection('arrangements') as $arrangement) {
-          if (!in_array($id, $arrangement->eventimid()->split(), true)) {
-            continue;
+          if (in_array($id, $arrangement->eventimid()->split(), true)) {
+            $arrangementFound = true;
           }
-
           foreach ($arrangement->children() as $event) {
-            if (
-              (string)$event->eventimid()->value() === $id &&
-              (string)$event->date()->value() === $date
-            ) {
+            if ((string)$event->eventimid()->value() !== $id) {
+              continue;
+            }
+            $arrangementFound = true;
+            if ((string)$event->date()->value() === $date) {
               return \Kirby\Http\Response::json([
                 'url' => $event->panel()->url(),
               ], 200);
@@ -101,7 +108,42 @@ Kirby::plugin('stm/stm-api', [
           }
         }
 
-        return \Kirby\Http\Response::json(['error' => 'Event page not found'], 404);
+        return \Kirby\Http\Response::json([
+          'error' => 'Event page not found',
+          'code' => $arrangementFound ? 'event_not_found' : 'arrangement_required',
+        ], 404);
+      },
+    ],
+    [
+      'pattern' => 'stm/eventim-productions',
+      'method'  => 'GET',
+      'action'  => function () {
+        $response = kirby()->call('stm/eventim-export', 'GET');
+        if ($response->code() !== 200) {
+          error_log('Eventim production options: export unavailable.');
+          return \Kirby\Http\Response::json(['error' => 'Eventim export unavailable'], 502);
+        }
+
+        $xml = @simplexml_load_string($response->body(), SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA);
+        if ($xml === false || $xml->getName() !== 'eventiminhouseweb') {
+          error_log('Eventim production options: invalid export.');
+          return \Kirby\Http\Response::json(['error' => 'Invalid Eventim export'], 502);
+        }
+
+        $productions = [];
+        foreach ($xml->veranstaltung as $event) {
+          $id = trim((string)$event->produktion);
+          if (!ctype_digit($id) || (int)$id <= 0 || isset($productions[$id])) {
+            continue;
+          }
+          $title = trim((string)$event->titel);
+          $productions[$id] = [
+            'value' => $id,
+            'text' => $title !== '' ? "{$id} – {$title}" : $id,
+          ];
+        }
+
+        return \Kirby\Http\Response::json(array_values($productions), 200);
       },
     ],
     [

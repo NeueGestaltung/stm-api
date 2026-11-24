@@ -11,6 +11,7 @@
     <!-- Loading / Error -->
     <div v-if="loading" class="stm-cal__loading">Veranstaltungen werden geladen …</div>
     <div v-else-if="error" class="stm-cal__error">{{ error }}</div>
+    <div v-if="info" class="stm-cal__info" role="status">{{ info }}</div>
 
     <!-- Weekday labels -->
     <div class="stm-cal__weekdays">
@@ -98,6 +99,7 @@ export default {
       events:   [],
       loading:  false,
       error:    null,
+      info:     null,
       openingEvent: null,
     };
   },
@@ -208,6 +210,7 @@ export default {
       if (this.openingEvent) return;
 
       this.error = null;
+      this.info = null;
       this.openingEvent = `${event.id}:${event.date}`;
       try {
         const base = window.location.pathname.replace(/\/panel.*$/, '');
@@ -215,7 +218,12 @@ export default {
           `${base}/stm/event-page/${encodeURIComponent(event.id)}/${encodeURIComponent(event.date)}`
         );
         if (res.status === 404) {
-          this.error = 'Für diesen Termin wurde keine Event-Seite gefunden.';
+          const data = await res.json();
+          if (data.code === 'arrangement_required') {
+            this.info = `Das Arrangement »${event.title}« muss zuerst unter »Arrangements« angelegt und mit Eventim verknüpft werden.`;
+          } else {
+            this.error = 'Für diesen Termin wurde keine Event-Seite gefunden.';
+          }
           return;
         }
         if (!res.ok) {
@@ -241,6 +249,7 @@ export default {
 
 <style scoped>
 .stm-cal__loading,
+.stm-cal__info,
 .stm-cal__error {
   padding: .5rem 0;
   font-size: .85rem;
