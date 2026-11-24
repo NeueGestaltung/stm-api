@@ -58,6 +58,7 @@ final class ProgrammPage extends Page
         }
 
         $genres = [1 => 'Musiktheater', 4 => 'Tanz', 10 => 'Schauspiel', 12 => 'justmainz', 22 => 'Konzert'];
+        $genreGroups = [1 => 'oper', 4 => 'tanz', 10 => 'schauspiel', 12 => 'just', 22 => 'konzert'];
         $today = $now->format('Y-m-d');
         $events = [];
         foreach ($xml->veranstaltung as $event) {
@@ -93,12 +94,22 @@ final class ProgrammPage extends Page
             }
 
             $venue = trim((string)$event->spielort);
+            $genre = trim((string)$event->genre) ?: ($genres[(string)$event->kunstgattung] ?? '');
+            $genreGroup = $genreGroups[(string)$event->kunstgattung] ?? match (mb_strtolower($genre)) {
+                'oper', 'musiktheater' => 'oper',
+                'tanz', 'tanztheater' => 'tanz',
+                'schauspiel' => 'schauspiel',
+                'konzert' => 'konzert',
+                'just', 'justmainz' => 'just',
+                default => '',
+            };
             $events[] = [
                 'start' => $start,
                 'title' => $title,
                 'url' => $arrangement?->url(),
                 'venue' => $venue === 'U 17' ? 'U17' : $venue,
-                'genre' => trim((string)$event->genre) ?: ($genres[(string)$event->kunstgattung] ?? ''),
+                'genre' => $genre,
+                'genre_group' => $genreGroup,
                 'ticket' => $soldOut ? null : $ticket,
                 'status' => $soldOut ? 'Ausverkauft' : ($low ? 'Letzte Tickets' : ''),
                 'event_status' => $eventPage?->event_status()->value() ?? '',

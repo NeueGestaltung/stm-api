@@ -39,18 +39,20 @@ try {
 
     require $plugin . '/index.php';
     $app = new App(['roots' => ['index' => $root], 'options' => ['cache.pages' => false]]);
-    $event = static fn (string $id, string $production, DateTimeImmutable $date, string $title, string $status = '2') =>
+    $event = static fn (string $id, string $production, DateTimeImmutable $date, string $title, string $status = '2', string $genre = '', string $venue = '') =>
         '<veranstaltung id="' . $id . '"><produktion>' . $production . '</produktion><datum>'
         . $date->format('d.m.Y') . '</datum><veranstaltungsbeginn>1930</veranstaltungsbeginn><titel>'
-        . $title . '</titel><status>' . $status . '</status></veranstaltung>';
+        . $title . '</titel><status>' . $status . '</status><kunstgattung>' . $genre . '</kunstgattung><spielort>'
+        . $venue . '</spielort></veranstaltung>';
     $app->cache('stm.stm-api')->set('eventim-xml', '<eventiminhouseweb>'
-        . $event('123', '42', $first, 'First')
+        . $event('123', '42', $first, 'First', '2', '10', 'Großes Haus')
         . $event('123', '42', $second, 'Second')
         . $event('124', '42', $second, 'Production', '0')
-        . $event('125', '43', $second, 'Unlinked')
-        . $event('126', '42', $second, 'Last')
-        . $event('127', '42', $second, 'Cancelled')
-        . $event('128', '42', $second, 'Festival')
+        . $event('125', '43', $second, 'Unlinked', '2', '', 'Zum grünen Kakadu')
+        . $event('126', '42', $second, 'Last', '2', '4', 'U 17')
+        . $event('127', '42', $second, 'Cancelled', '2', '1', 'Großes Haus')
+        . $event('128', '42', $second, 'Festival', '1', '22', 'U 17')
+        . $event('129', '43', $first->modify('+1 month'), 'Later')
         . '</eventiminhouseweb>', 5);
 
     $programmePage = $app->page('programm');
@@ -77,6 +79,29 @@ try {
     check(str_contains($html, 'Ausverkauft'), 'Editorial tags displaced the sold-out status');
     $preview = snippet('programm', ['programmePage' => $programmePage, 'preview' => true], true);
     check(str_contains($preview, 'programm__tag--premiere') && str_contains($preview, 'programm__tag--wiederaufnahme'), 'Preview lost editorial tags');
+
+    $renderFiltered = static function (array $filters) use ($app, $programmePage, $first): string {
+        $_GET = ['monat' => $first->format('Y-m'), 'filter' => $filters, 'filterstufe' => '2'];
+        $app->clone();
+        return snippet('programm', ['programmePage' => $programmePage], true);
+    };
+    $filtered = $renderFiltered(['premieren', 'schauspiel', 'tanz', 'grosses-haus']);
+    check(str_contains($filtered, '>First</a>') && !str_contains($filtered, '>Last</a>'), 'Filters did not combine genres with venue and premiere');
+    preg_match('/<nav class="programm__months".*?<\/nav>/s', $filtered, $navigationHtml);
+    preg_match('/href="([^"]+)"/', $navigationHtml[0] ?? '', $monthLink);
+    parse_str(parse_url(html_entity_decode($monthLink[1] ?? ''), PHP_URL_QUERY) ?? '', $query);
+    check(($query['filter'] ?? []) === ['premieren', 'schauspiel', 'tanz', 'grosses-haus'] && ($query['filterstufe'] ?? '') === '2', 'Month navigation lost selected filters or expansion state');
+    $filtered = $renderFiltered(['tanz', 'konzert', 'u17']);
+    check(str_contains($filtered, '>Last</a>') && str_contains($filtered, '>Festival</a>') && !str_contains($filtered, '>Cancelled</a>'), 'Multiple genres or normalized venue did not match');
+    $filtered = $renderFiltered(['oper']);
+    check(str_contains($filtered, '>Cancelled</a>') && !str_contains($filtered, '>Last</a>'), 'Oper did not match the Musiktheater category');
+    $filtered = $renderFiltered(['restkarten']);
+    check(str_contains($filtered, '>Festival</a>') && !str_contains($filtered, '>Production</a>'), 'Last-ticket filter included the wrong events');
+    $filtered = $renderFiltered(['kakadu-bar']);
+    check((bool)preg_match('/>\\s*Unlinked\\s*<\\/h3>/', $filtered) && !str_contains($filtered, '>Festival</a>'), 'Kakadu venue filter did not match the Eventim venue');
+    $filtered = $renderFiltered(['premieren', 'u17']);
+    check(str_contains($filtered, 'Keine Aufführungen für diese Filter gefunden.'), 'Filtered empty state is missing');
+    check(!str_contains(snippet('programm', ['programmePage' => $programmePage, 'preview' => true], true), 'data-programme-filters'), 'Filters appeared in the homepage preview');
 
     echo "PASS: programme editorial tags, per-date isolation, production links and tickets.\n";
 } finally {

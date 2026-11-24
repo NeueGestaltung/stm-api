@@ -79,6 +79,10 @@ as the production ID column name.
 6. The `programm` page template uses the `ProgrammPage` model to normalize and
    list upcoming performances. It links events to arrangements by Eventim ID
    or production ID and displays editorial tags, ticket links and availability.
+   Its programme filters combine selected genres and venues with OR within each
+   group and AND across groups, premiere, and last-ticket filters. The Oper
+   filter includes Eventim's Musiktheater category; the Datum filter is not yet
+   available. Filter selections are retained when changing months.
 7. The separate `stmcalendar` template also lists future events from the full
    Eventim feed, grouped by month.
 

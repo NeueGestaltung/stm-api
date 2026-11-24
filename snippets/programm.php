@@ -10,6 +10,25 @@ $monthLabel = static fn ($value, $withYear = true) => $monthNames[(int)substr($v
 if ($preview) {
     $events = array_slice(array_filter($events, static fn ($event) => $event['start'] >= $now), 0, 3);
 } else {
+    $filterOptions = [
+        'premieren' => ['Premieren', 0],
+        'restkarten' => ['Restkarten', 1],
+        'schauspiel' => ['Schauspiel', 1],
+        'tanz' => ['Tanz', 1],
+        'konzert' => ['Konzert', 1],
+        'oper' => ['Oper', 1],
+        'just' => ['JUST', 2],
+        'grosses-haus' => ['Großes Haus', 2],
+        'kleines-haus' => ['Kleines Haus', 2],
+        'u17' => ['U17', 2],
+        'kakadu-bar' => ['Kakadu Bar', 2],
+    ];
+    $requestedFilters = get('filter', []);
+    $filters = is_array($requestedFilters)
+        ? array_values(array_intersect(array_keys($filterOptions), array_filter($requestedFilters, 'is_string')))
+        : [];
+    $requestedStage = get('filterstufe', '0');
+    $filterStage = in_array($requestedStage, ['0', '1', '2'], true) ? (int)$requestedStage : 0;
     $months = [$now->format('Y-m') => []];
     foreach ($events as $event) {
         $months[$event['start']->format('Y-m')][] = $event;
@@ -19,6 +38,21 @@ if ($preview) {
     $month = is_string($requested) && isset($months[$requested]) ? $requested : $keys[0];
     $position = array_search($month, $keys, true);
     $events = $months[$month];
+    $genreFilters = array_intersect($filters, ['schauspiel', 'tanz', 'konzert', 'oper', 'just']);
+    $venues = [
+        'grosses-haus' => ['Großes Haus'],
+        'kleines-haus' => ['Kleines Haus'],
+        'u17' => ['U17'],
+        'kakadu-bar' => ['Kakadu Bar', 'Zum grünen Kakadu'],
+    ];
+    $venueFilters = array_intersect_key($venues, array_flip($filters));
+    $selectedVenues = $venueFilters ? array_merge(...array_values($venueFilters)) : [];
+    $events = array_values(array_filter($events, static fn ($event) =>
+        (!in_array('premieren', $filters, true) || $event['event_status'] === 'premiere')
+        && (!in_array('restkarten', $filters, true) || $event['status'] === 'Letzte Tickets')
+        && (!$genreFilters || in_array($event['genre_group'], $genreFilters, true))
+        && (!$selectedVenues || in_array($event['venue'], $selectedVenues, true))
+    ));
     $navigation = [
         ['month' => $keys[$position - 1] ?? null, 'arrow' => '←'],
         ['month' => $keys[$position + 1] ?? null, 'arrow' => '→'],
@@ -35,11 +69,31 @@ foreach ($events as $index => $event) {
     <h2 class="programm__heading" id="programm-heading">Kommende Aufführungen</h2>
   <?php else: ?>
     <h1 class="programm__heading" id="programm-heading"><?= $programmePage->title()->html() ?></h1>
-    <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl')) ?>
+    <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
+    <form class="programm__filters" action="<?= esc($programmeUrl, 'attr') ?>" method="get" aria-label="Spielplan filtern" data-programme-filters>
+      <input type="hidden" name="monat" value="<?= esc($month, 'attr') ?>">
+      <input type="hidden" name="filterstufe" value="<?= $filterStage ?>">
+      <button class="programm__filter" type="button" disabled title="Datumsfilter folgt">Datum</button>
+      <?php foreach ($filterOptions as $value => [$label, $level]): ?>
+        <label class="programm__filter" data-filter-level="<?= $level ?>">
+          <input type="checkbox" name="filter[]" value="<?= esc($value, 'attr') ?>"<?= in_array($value, $filters, true) ? ' checked' : '' ?>>
+          <span><?= esc($label) ?></span>
+        </label>
+      <?php endforeach ?>
+      <button class="programm__filter programm__filter--icon" type="button" data-filter-more aria-label="Weitere Filter anzeigen">
+        <?php for ($i = 0; $i < 3; $i++): ?>
+          <img src="<?= esc(url('assets/images/filter_dot_for_more_button.svg'), 'attr') ?>" width="6" height="6" alt="">
+        <?php endfor ?>
+      </button>
+      <button class="programm__filter programm__filter--icon" type="button" data-filter-close aria-label="Filtermenü zuklappen">
+        <?= svg('assets/images/filter_close_button.svg') ?>
+      </button>
+      <button class="programm__filter programm__filter--apply" type="submit">Filter anwenden</button>
+    </form>
   <?php endif ?>
 
   <?php if (!$available || !$events): ?>
-    <p class="programm__empty"><?= !$available ? 'Der Spielplan ist derzeit nicht verfügbar.' : 'Keine Aufführungen geplant.' ?></p>
+    <p class="programm__empty"><?= !$available ? 'Der Spielplan ist derzeit nicht verfügbar.' : (!$preview && $filters ? 'Keine Aufführungen für diese Filter gefunden.' : 'Keine Aufführungen geplant.') ?></p>
   <?php else: ?>
     <ul class="programm__days" role="list">
       <?php foreach ($days as $performances): ?>
@@ -111,6 +165,6 @@ foreach ($events as $index => $event) {
   <?php if ($preview): ?>
     <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>">Zum Spielplan</a></div>
   <?php elseif ($events && count($keys) > 1): ?>
-    <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl')) ?>
+    <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
   <?php endif ?>
 </section>
