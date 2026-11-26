@@ -102,7 +102,7 @@ try {
     check($newContent['event_status'] === 'wiederaufnahme', 'Revival status did not persist on first save');
 
     $editorialFields = [];
-    foreach (['event_status', 'event_merkmale', 'preisgruppen', 'terminreihen', 'abonnements'] as $name) {
+    foreach (['event_status', 'event_merkmale', 'preisgruppen', 'terminreihen', 'abonnements', 'einfuehrung', 'zusatzhinweis'] as $name) {
         $editorialFields[$name] = $savedNewEvent->blueprint()->field($name);
     }
     $editorialForm = new Kirby\Form\Form(fields: $editorialFields, model: $savedNewEvent);
@@ -112,6 +112,8 @@ try {
         'preisgruppen' => ['PrGr I', 'PrGr VIII'],
         'terminreihen' => ['L1', 'T5'],
         'abonnements' => ['Abo Ü', 'Abo VBK', 'Abo Neu'],
+        'einfuehrung' => '18:30',
+        'zusatzhinweis' => 'Ein Hinweis',
     ]);
     $editorialForm->validate();
     $savedNewEvent = $savedNewEvent->update($editorialForm->toStoredValues());
@@ -120,6 +122,7 @@ try {
     check($savedNewEvent->terminreihen()->split() === ['L1', 'T5'], 'Event series did not persist');
     check($savedNewEvent->event_merkmale()->split() === ['fv', 'audiodeskription'], 'Event characteristics did not persist');
     check($savedNewEvent->abonnements()->split() === ['Abo Ü', 'Abo VBK', 'Abo Neu'], 'Existing or new subscriptions did not persist');
+    check($savedNewEvent->einfuehrung()->value() === '18:30:00' && $savedNewEvent->zusatzhinweis()->value() === 'Ein Hinweis', 'Introduction or free-text note did not persist');
 
     $productionFields = [];
     foreach (['altersempfehlung', 'produktionsmerkmale'] as $name) {

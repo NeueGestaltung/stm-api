@@ -115,6 +115,14 @@ final class ProgrammPage extends Page
                 'ticket' => $soldOut ? null : $ticket,
                 'status' => $soldOut ? 'Ausverkauft' : ($low ? 'Letzte Tickets' : ''),
                 'event_status' => $eventPage?->event_status()->split() ?? [],
+                'event_merkmale' => $eventPage?->event_merkmale()->split() ?? [],
+                'preisgruppen' => $eventPage?->preisgruppen()->split() ?? [],
+                'terminreihen' => $eventPage?->terminreihen()->split() ?? [],
+                'abonnements' => $eventPage?->abonnements()->split() ?? [],
+                'einfuehrung' => $eventPage?->einfuehrung()->toDate('H:i') ?? '',
+                'zusatzhinweis' => $eventPage?->zusatzhinweis()->value() ?? '',
+                'altersempfehlung' => $arrangement?->altersempfehlung()->value() ?? '',
+                'produktionsmerkmale' => $arrangement?->produktionsmerkmale()->split() ?? [],
             ];
         }
 

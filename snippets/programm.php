@@ -123,15 +123,83 @@ foreach ($events as $index => $event) {
                       $tags[$status] = $statusLabels[$status];
                   }
               }
+              $icons = [];
+              if (in_array('fv', $event['event_merkmale'], true)) {
+                  $icons[] = ['FV', 'Freier Verkauf', 'var/freier-verkauf.svg'];
+              }
+              $languages = array_intersect_key([
+                  'englische-uebertitel' => 'Mit englischen Übertiteln',
+                  'englisch-deutsche-uebertitel' => 'In englischer Sprache mit deutschen Übertiteln',
+                  'gebaerdensprache' => 'Übersetzung in Gebärdensprache',
+              ], array_flip($event['event_merkmale']));
+              if ($languages) {
+                  $icons[] = ['Sprache und Übertitel', implode('; ', $languages), 'var/sprache.svg'];
+              }
+              foreach (['nachgespraech' => 'Nachgespräch im Anschluss', 'audiodeskription' => 'Mit Audiodeskription'] as $value => $label) {
+                  if (in_array($value, $event['event_merkmale'], true)) {
+                      $icons[] = [$label, $label, null];
+                  }
+              }
+              foreach ($event['terminreihen'] as $series) {
+                  $icons[] = [$series, 'Terminreihe ' . $series, null];
+              }
+              foreach ($event['preisgruppen'] as $priceGroup) {
+                  $icons[] = [$priceGroup, $priceGroup, null];
+              }
+              foreach ($event['abonnements'] as $subscription) {
+                  $filename = strtolower(strtr($subscription, ['Ä' => 'ae', 'Ö' => 'oe', 'Ü' => 'ue', 'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue']));
+                  $filename = str_replace(' ', '-', $filename);
+                  $path = preg_match('/^abo-[a-z0-9-]+$/D', $filename) ? 'abonnement/' . $filename . '.svg' : null;
+                  if ($path && !is_file(kirby()->root('index') . '/assets/images/programme_icons/' . $path)) {
+                      $path = null;
+                  }
+                  $icons[] = [$subscription, $subscription, $path];
+              }
+              if ($event['einfuehrung'] !== '') {
+                  $icons[] = ['Einführung', 'Einführung um ' . $event['einfuehrung'] . ' Uhr', 'var/einfuehrung.svg'];
+              }
+              if (ctype_digit($event['altersempfehlung']) && (int)$event['altersempfehlung'] >= 2 && (int)$event['altersempfehlung'] <= 18) {
+                  $age = (int)$event['altersempfehlung'];
+                  $icons[] = [$age . ' +', 'Altersempfehlung ab ' . $age . ' Jahren', 'age/' . $age . 'plus.svg'];
+              }
+              foreach ([
+                  'urauffuehrung' => ['UA', 'Uraufführung'],
+                  'deutsche-erstauffuehrung' => ['DE', 'Deutsche Erstaufführung'],
+                  'deutschsprachige-erstauffuehrung' => ['DSE', 'Deutschsprachige Erstaufführung'],
+              ] as $value => [$short, $label]) {
+                  if (in_array($value, $event['produktionsmerkmale'], true)) {
+                      $icons[] = [$short, $label, 'var/' . $value . '.svg'];
+                  }
+              }
+              if (trim($event['zusatzhinweis']) !== '') {
+                  $icons[] = ['Hinweis', $event['zusatzhinweis'], 'var/Icons.svg'];
+              }
               ?>
               <li class="programm__event"<?= !$preview ? ' id="' . esc($event['anchor'], 'attr') . '"' : '' ?>>
-                <h3 class="programm__title">
-                  <?php if ($event['url']): ?>
-                    <a href="<?= esc($event['url'], 'attr') ?>"><?= esc($event['title']) ?></a>
-                  <?php else: ?>
-                    <?= esc($event['title']) ?>
+                <div class="programm__title">
+                  <h3>
+                    <?php if ($event['url']): ?>
+                      <a href="<?= esc($event['url'], 'attr') ?>"><?= esc($event['title']) ?></a>
+                    <?php else: ?>
+                      <?= esc($event['title']) ?>
+                    <?php endif ?>
+                  </h3>
+                  <?php if ($icons): ?>
+                    <div class="programm__icons">
+                      <?php foreach ($icons as $iconIndex => [$short, $label, $path]): ?>
+                        <?php $tooltipId = ($preview ? 'preview-' : '') . $event['anchor'] . '-info-' . $iconIndex ?>
+                        <button class="programm__icon<?= $path ? '' : ' programm__icon--text' ?>" type="button" aria-label="<?= esc($short, 'attr') ?>" aria-describedby="<?= esc($tooltipId, 'attr') ?>">
+                          <?php if ($path): ?>
+                            <img src="<?= esc(url('assets/images/programme_icons/' . $path), 'attr') ?>" alt="">
+                          <?php else: ?>
+                            <?= esc($short) ?>
+                          <?php endif ?>
+                          <span class="programm__tooltip" id="<?= esc($tooltipId, 'attr') ?>" role="tooltip"><?= esc($label) ?></span>
+                        </button>
+                      <?php endforeach ?>
+                    </div>
                   <?php endif ?>
-                </h3>
+                </div>
                 <div class="programm__event-info">
                   <?php if ($event['venue'] !== ''): ?>
                     <span class="programm__venue"><?= esc($event['venue']) ?></span>

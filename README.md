@@ -73,13 +73,14 @@ as the production ID column name.
    valid; the programme displays selected statuses as tags and the premiere
    filter matches any event with a premiere status. Neither `event_hide` nor
    a cancellation status changes public visibility or ticket availability yet.
-   Event characteristics, price groups, series and subscriptions are also
-   editable. Enter new subscriptions with the `Abo ` prefix. These fields are
-   not yet displayed publicly.
+   Event characteristics, price groups, series, subscriptions, introduction
+   time and a free-text note are also editable. Enter new subscriptions with
+   the `Abo ` prefix. The programme displays these as icons or badges with
+   tooltips; subscriptions without an SVG use a text badge.
 5. Editorial arrangement fields—description, cast, credits, and Theasoft
    writer—are combined with the generated event dates by the
-   `stmcalendar_arrangement` template. Age recommendations and production
-   characteristics can also be edited but are not yet displayed publicly.
+   `stmcalendar_arrangement` template. The programme also shows age
+   recommendations and premiere classifications as icons.
 6. The `programm` page template uses the `ProgrammPage` model to normalize and
    list upcoming performances. It links events to arrangements by Eventim ID
    or production ID and displays editorial tags, ticket links and availability.

@@ -22,10 +22,12 @@ try {
     F::write($root . '/content/site.txt', "Title: Test\n");
     F::write($root . '/content/programm/programm.txt', "Title: Spielplan\n\n----\n\nUuid: stm2026spielplan\n");
     F::write($root . '/site/snippets/layout.php', '<?= $slot ?>');
-    F::write($root . '/content/programm/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n");
+    F::write($root . '/assets/images/programme_icons/abonnement/abo-a1.svg', '<svg/>');
+    F::write($root . '/assets/images/programme_icons/abonnement/abo-ue.svg', '<svg/>');
+    F::write($root . '/content/programm/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n\n----\n\nAltersempfehlung: 13\n\n----\n\nProduktionsmerkmale: urauffuehrung, deutsche-erstauffuehrung\n");
     F::write(
         $root . '/content/programm/arrangement/123-' . $first->format('Ymd') . '/stmcalendar_arrangement_event.txt',
-        "Event-status: premiere, zum-letzten-mal-in-dieser-spielzeit\n"
+        "Event-status: premiere, zum-letzten-mal-in-dieser-spielzeit\n\n----\n\nEvent-merkmale: fv, englische-uebertitel, audiodeskription\n\n----\n\nTerminreihen: T1\n\n----\n\nPreisgruppen: PrGr III\n\n----\n\nAbonnements: Abo A1, Abo Ü, Abo Neu\n\n----\n\nEinfuehrung: 18:30:00\n\n----\n\nZusatzhinweis: Hinweis <Test>\n"
     );
     F::write(
         $root . '/content/programm/arrangement/124-' . $second->format('Ymd') . '/stmcalendar_arrangement_event.txt',
@@ -67,6 +69,8 @@ try {
     check($events['Second']['event_status'] === [], 'Editorial tags leaked to another date');
     check($events['Production']['event_status'] === ['wiederaufnahme'] && $events['Production']['url'] !== null, 'Production-linked event lost its status or arrangement link');
     check($events['Unlinked']['event_status'] === [] && $events['Unlinked']['url'] === null, 'Unlinked event received editorial metadata');
+    check($events['First']['abonnements'] === ['Abo A1', 'Abo Ü', 'Abo Neu'] && $events['Second']['abonnements'] === [], 'Subscriptions leaked between dates');
+    check($events['First']['altersempfehlung'] === '13' && $events['Second']['altersempfehlung'] === '13' && $events['Unlinked']['altersempfehlung'] === '', 'Production metadata did not follow arrangement links');
     foreach (['Last' => 'zum-letzten-mal', 'Cancelled' => 'abgesagt', 'Festival' => 'festival', 'Falls out' => 'faellt-aus'] as $title => $status) {
         check($events[$title]['event_status'] === [$status], "$title lost its editorial status");
     }
@@ -83,10 +87,19 @@ try {
     check(substr_count($html, 'programm__tag--abgesagt') === 1 && str_contains($html, '>Abgesagt</span>'), 'Cancelled tag was not rendered');
     check(substr_count($html, 'programm__tag--festival') === 1 && str_contains($html, '>Festival</span>'), 'Festival tag was not rendered');
     check(str_contains($html, '>Zum letzten Mal in dieser Spielzeit</span>') && str_contains($html, '>Fällt aus</span>'), 'New status tags were not rendered');
+    foreach (['var/freier-verkauf.svg', 'var/sprache.svg', 'var/einfuehrung.svg', 'var/urauffuehrung.svg', 'var/deutsche-erstauffuehrung.svg', 'abonnement/abo-a1.svg', 'abonnement/abo-ue.svg', 'age/13plus.svg', 'var/Icons.svg'] as $icon) {
+        check(str_contains(html_entity_decode($html, ENT_QUOTES), 'programme_icons/' . $icon), 'Icon missing: ' . $icon);
+    }
+    foreach (['Einführung um 18:30 Uhr', 'Mit englischen Übertiteln', 'Altersempfehlung ab 13 Jahren', 'Terminreihe T1', 'PrGr III', 'Abo Neu', 'Hinweis &lt;Test&gt;'] as $label) {
+        check(str_contains($html, $label), 'Tooltip or fallback badge missing: ' . $label);
+    }
+    check(!str_contains(html_entity_decode($html, ENT_QUOTES), 'abonnement/abo-neu.svg') && str_contains($html, 'programm__icon--text'), 'Unknown subscription did not fall back to text');
+    check(str_contains($html, 'aria-describedby=') && str_contains($html, 'role="tooltip"'), 'Icon tooltips are not accessible');
     check(str_contains($html, 'Tickets</a>'), 'Editorial tags displaced the ticket link');
     check(str_contains($html, 'Ausverkauft'), 'Editorial tags displaced the sold-out status');
     $preview = snippet('programm', ['programmePage' => $programmePage, 'preview' => true], true);
     check(str_contains($preview, 'programm__tag--premiere') && str_contains($preview, 'programm__tag--wiederaufnahme'), 'Preview lost editorial tags');
+    check(str_contains(html_entity_decode($preview, ENT_QUOTES), 'programme_icons/abonnement/abo-a1.svg'), 'Preview lost programme icons');
     check(!str_contains($preview, 'data-programme-results'), 'Filter results region appeared in the homepage preview');
     check(!str_contains($preview, 'id="event-'), 'Preview contains programme event anchors');
 

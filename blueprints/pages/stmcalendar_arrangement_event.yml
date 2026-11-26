@@ -127,6 +127,15 @@ columns:
           - Abo VB8
           - Abo VB9
           - Abo VBK
+      einfuehrung:
+        label: Einführung
+        type: time
+        help: Uhrzeit der Einführung
+      zusatzhinweis:
+        label: Zusätzlicher Hinweis
+        type: textarea
+        size: small
+        help: Freier Hinweis für den Spielplan
       eventimdata:
         label: Eventim-Rohdaten (XML)
         type: textarea
