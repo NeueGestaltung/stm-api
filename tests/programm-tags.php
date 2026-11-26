@@ -79,6 +79,10 @@ try {
     $html = snippet('programm', ['programmePage' => $programmePage], true);
     check($events['First']['anchor'] !== $events['Second']['anchor'], 'Performances on different dates share an anchor');
     check(str_contains($html, 'id="' . $events['First']['anchor'] . '"') && str_contains($html, 'id="' . $events['Second']['anchor'] . '"'), 'Programme event anchors are missing');
+    preg_match('/data-calendar-dates="([^"]+)"/', $html, $calendarData);
+    $calendarDates = json_decode(html_entity_decode($calendarData[1] ?? '', ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
+    check($calendarDates === [$first->format('Y-m-d'), $second->format('Y-m-d'), $first->modify('+1 month')->format('Y-m-d')], 'Calendar dates did not include unique matching dates across months');
+    check(str_contains($html, 'id="programm-date-' . $second->format('Y-m-d') . '"'), 'Calendar jump target is missing');
     check(substr_count($html, 'data-programme-results') === 1, 'Full programme is missing its results region');
     check(str_contains($html, 'data-programme-status role="status" hidden'), 'Programme update status is missing');
     check(substr_count($html, 'programm__tag--premiere') === 1, 'Premiere tag was not rendered exactly once');
@@ -110,6 +114,8 @@ try {
     };
     $filtered = $renderFiltered(['premieren', 'schauspiel', 'tanz', 'grosses-haus']);
     check(str_contains($filtered, '>First</a>') && !str_contains($filtered, '>Last</a>'), 'Filters did not combine genres with venue and premiere');
+    preg_match('/data-calendar-dates="([^"]+)"/', $filtered, $filteredCalendarData);
+    check(json_decode(html_entity_decode($filteredCalendarData[1] ?? '', ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR) === [$first->format('Y-m-d')], 'Calendar did not respect active filters across months');
     preg_match('/<nav class="programm__months".*?<\/nav>/s', $filtered, $navigationHtml);
     preg_match('/href="([^"]+)"/', $navigationHtml[0] ?? '', $monthLink);
     parse_str(parse_url(html_entity_decode($monthLink[1] ?? ''), PHP_URL_QUERY) ?? '', $query);

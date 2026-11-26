@@ -37,7 +37,6 @@ if ($preview) {
     $requested = get('monat');
     $month = is_string($requested) && isset($months[$requested]) ? $requested : $keys[0];
     $position = array_search($month, $keys, true);
-    $events = $months[$month];
     $genreFilters = array_intersect($filters, ['schauspiel', 'tanz', 'konzert', 'oper', 'just']);
     $venues = [
         'grosses-haus' => ['Großes Haus'],
@@ -47,12 +46,16 @@ if ($preview) {
     ];
     $venueFilters = array_intersect_key($venues, array_flip($filters));
     $selectedVenues = $venueFilters ? array_merge(...array_values($venueFilters)) : [];
-    $events = array_values(array_filter($events, static fn ($event) =>
+    $matchesFilters = static fn ($event) =>
         (!in_array('premieren', $filters, true) || in_array('premiere', $event['event_status'], true))
         && (!in_array('restkarten', $filters, true) || $event['status'] === 'Letzte Tickets')
         && (!$genreFilters || in_array($event['genre_group'], $genreFilters, true))
-        && (!$selectedVenues || in_array($event['venue'], $selectedVenues, true))
-    ));
+        && (!$selectedVenues || in_array($event['venue'], $selectedVenues, true));
+    $calendarDates = array_values(array_unique(array_map(
+        static fn ($event) => $event['start']->format('Y-m-d'),
+        array_filter($events, $matchesFilters)
+    )));
+    $events = array_values(array_filter($months[$month], $matchesFilters));
     $navigation = [
         ['month' => $keys[$position - 1] ?? null, 'arrow' => '←'],
         ['month' => $keys[$position + 1] ?? null, 'arrow' => '→'],
@@ -73,7 +76,7 @@ foreach ($events as $index => $event) {
     <form class="programm__filters" action="<?= esc($programmeUrl, 'attr') ?>" method="get" aria-label="Spielplan filtern" data-programme-filters>
       <input type="hidden" name="monat" value="<?= esc($month, 'attr') ?>">
       <input type="hidden" name="filterstufe" value="<?= $filterStage ?>">
-      <button class="programm__filter" type="button" disabled title="Datumsfilter folgt">Datum</button>
+      <button class="programm__filter" type="button" data-calendar-open aria-haspopup="dialog" aria-controls="programme-calendar" disabled>Datum</button>
       <?php foreach ($filterOptions as $value => [$label, $level]): ?>
         <label class="programm__filter" data-filter-level="<?= $level ?>">
           <input type="checkbox" name="filter[]" value="<?= esc($value, 'attr') ?>"<?= in_array($value, $filters, true) ? ' checked' : '' ?>>
@@ -90,8 +93,19 @@ foreach ($events as $index => $event) {
       </button>
       <button class="programm__filter programm__filter--apply" type="submit">Filter anwenden</button>
     </form>
+    <dialog class="programme-calendar" id="programme-calendar" aria-label="Datum auswählen" data-calendar-today="<?= $today ?>">
+      <div class="programme-calendar__header">
+        <button type="button" data-calendar-previous aria-label="Vorheriger Monat"><img src="<?= esc(url('assets/images/calendar_arrow_left.svg'), 'attr') ?>" width="23" height="20" alt=""></button>
+        <span data-calendar-month aria-live="polite"></span>
+        <button type="button" data-calendar-next aria-label="Nächster Monat"><img src="<?= esc(url('assets/images/calendar_arrow_right.svg'), 'attr') ?>" width="24" height="20" alt=""></button>
+      </div>
+      <div class="programme-calendar__weekdays" aria-hidden="true">
+        <?php foreach ($weekdays as $weekday): ?><span><?= $weekday ?></span><?php endforeach ?>
+      </div>
+      <div class="programme-calendar__days" data-calendar-days tabindex="-1"></div>
+    </dialog>
     <p class="programm__empty" data-programme-status role="status" hidden></p>
-    <div data-programme-results>
+    <div data-programme-results data-calendar-dates="<?= esc(json_encode($calendarDates, JSON_THROW_ON_ERROR), 'attr') ?>">
   <?php endif ?>
 
   <?php if (!$available || !$events): ?>
@@ -100,7 +114,7 @@ foreach ($events as $index => $event) {
     <ul class="programm__days" role="list">
       <?php foreach ($days as $performances): ?>
         <?php $day = $performances[0]['start'] ?>
-        <li class="programm__day">
+        <li class="programm__day"<?= !$preview ? ' id="programm-date-' . $day->format('Y-m-d') . '" tabindex="-1"' : '' ?>>
           <time class="programm__date" datetime="<?= $day->format('Y-m-d') ?>">
             <span><?= $day->format('Y-m-d') === $today ? 'Heute' : $weekdays[(int)$day->format('N') - 1] ?></span>
             <span class="programm__date-number"><?= $day->format('j') ?><span class="programm__date-month"><?= $day->format('.n.') ?></span></span>
