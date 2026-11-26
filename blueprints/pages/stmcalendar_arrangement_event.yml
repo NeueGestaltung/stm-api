@@ -36,13 +36,97 @@ columns:
         default: false
       event_status:
         label: Veranstaltungsstatus
-        type: select
+        type: multiselect
         options:
           premiere: Premiere
           wiederaufnahme: Wiederaufnahme
+          zum-letzten-mal-in-dieser-spielzeit: Zum letzten Mal in dieser Spielzeit
           zum-letzten-mal: Zum letzten Mal
+          faellt-aus: Fällt aus
           abgesagt: Abgesagt
           festival: Festival
+      event_merkmale:
+        label: Terminmerkmale
+        type: multiselect
+        options:
+          fv: FV
+          nachgespraech: Nachgespräch im Anschluss
+          englische-uebertitel: Mit englischen Übertiteln
+          englisch-deutsche-uebertitel: In englischer Sprache mit deutschen Übertiteln
+          gebaerdensprache: Übersetzung in Gebärdensprache
+          audiodeskription: Mit Audiodeskription
+      preisgruppen:
+        label: Preisgruppen
+        type: multiselect
+        options:
+          - PrGr I
+          - PrGr II
+          - PrGr III
+          - PrGr IV
+          - PrGr V
+          - PrGr VI
+          - PrGr VII
+          - PrGr VIII
+      terminreihen:
+        label: Terminreihen
+        type: multiselect
+        options:
+          L1: L1
+          L2: L2
+          L3: L3
+          L4: L4
+          L5: L5
+          T1: T1
+          T2: T2
+          T3: T3
+          T4: T4
+          T5: T5
+      abonnements:
+        label: Abonnements
+        type: tags
+        help: "Neue Abos bitte mit dem Präfix „Abo “ eingeben."
+        options:
+          - Abo P
+          - Abo M
+          - Abo A1
+          - Abo A2
+          - Abo B1
+          - Abo B2
+          - Abo C1
+          - Abo C2
+          - Abo F
+          - Abo S1
+          - Abo S2
+          - Abo SN1
+          - Abo SN2
+          - Abo S18
+          - Abo GS
+          - Abo KF
+          - Abo KS
+          - Abo KLM
+          - Abo KLT
+          - Abo Ü
+          - Abo KU
+          - Abo X
+          - Abo Y
+          - Abo Z
+          - Abo KLS1
+          - Abo KLS2
+          - Abo KLS3
+          - Abo KLK
+          - Abo JA
+          - Abo F1
+          - Abo F2
+          - Abo ÜR1
+          - Abo ÜR2
+          - Abo VB1
+          - Abo VB2
+          - Abo VB5
+          - Abo VB6
+          - Abo VB7
+          - Abo VB8
+          - Abo VB9
+          - Abo VBK
       eventimdata:
         label: Eventim-Rohdaten (XML)
         type: textarea

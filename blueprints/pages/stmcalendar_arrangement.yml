@@ -43,6 +43,57 @@ sections:
         label: Theasoft ID
         type: text
         placeholder: Hier müsste dann die Theasoft ID stehen
+      altersempfehlung:
+        label: Altersempfehlung
+        type: select
+        options:
+          - value: "2"
+            text: Ab 2 Jahren
+          - value: "3"
+            text: Ab 3 Jahren
+          - value: "4"
+            text: Ab 4 Jahren
+          - value: "5"
+            text: Ab 5 Jahren
+          - value: "6"
+            text: Ab 6 Jahren
+          - value: "7"
+            text: Ab 7 Jahren
+          - value: "8"
+            text: Ab 8 Jahren
+          - value: "9"
+            text: Ab 9 Jahren
+          - value: "10"
+            text: Ab 10 Jahren
+          - value: "11"
+            text: Ab 11 Jahren
+          - value: "12"
+            text: Ab 12 Jahren
+          - value: "13"
+            text: Ab 13 Jahren
+          - value: "14"
+            text: Ab 14 Jahren
+          - value: "15"
+            text: Ab 15 Jahren
+          - value: "16"
+            text: Ab 16 Jahren
+          - value: "17"
+            text: Ab 17 Jahren
+          - value: "18"
+            text: Ab 18 Jahren
+      produktionsmerkmale:
+        label: Produktionsmerkmale
+        type: multiselect
+        options:
+          komoedie: Komödie
+          musical: Musical
+          operette: Operette
+          kinderkonzert: Kinderkonzert
+          justmainz: justmainz
+          tanzmainz: tanzmainz
+          urauffuehrung: Uraufführung
+          deutsche-erstauffuehrung: Deutsche Erstaufführung
+          deutschsprachige-erstauffuehrung: Deutschsprachige Erstaufführung
       besetzung:
         label: Besetzung
         type: structure

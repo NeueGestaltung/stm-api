@@ -35,6 +35,7 @@ Kirby::plugin('stm/stm-api', [
   ],
   'templates' => [
     'stmcalendar_arrangement' => __DIR__ . '/templates/pages/stmcalendar_arrangement.php',
+    'stmcalendar_arrangement_event' => __DIR__ . '/templates/pages/stmcalendar_arrangement_event.php',
     'stmcalendar'             => __DIR__ . '/templates/pages/stmcalendar.php',
     'programm'                => __DIR__ . '/templates/pages/programm.php',
   ],

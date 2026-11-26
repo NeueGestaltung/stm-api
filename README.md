@@ -68,17 +68,24 @@ as the production ID column name.
    local UUIDs are preserved. The arrangement's Panel page section lists these
    generated event pages and does not allow creating manual entries.
    All imported fields are disabled in the event blueprint; the full original
-   event XML is also shown read-only. Editors can save `event_hide` (hide this
-   event) and one `event_status` (`premiere`, `wiederaufnahme`,
-   `zum-letzten-mal`, `abgesagt`, or `festival`) alongside the description. The
-   programme displays the selected status as a tag; `event_hide` is not yet
-   applied publicly and `abgesagt` does not change ticket availability.
+   event XML is also shown read-only. Editors can save `event_hide` and multiple
+   event statuses alongside the description. Existing single statuses remain
+   valid; the programme displays selected statuses as tags and the premiere
+   filter matches any event with a premiere status. Neither `event_hide` nor
+   a cancellation status changes public visibility or ticket availability yet.
+   Event characteristics, price groups, series and subscriptions are also
+   editable. Enter new subscriptions with the `Abo ` prefix. These fields are
+   not yet displayed publicly.
 5. Editorial arrangement fields—description, cast, credits, and Theasoft
    writer—are combined with the generated event dates by the
-   `stmcalendar_arrangement` template.
+   `stmcalendar_arrangement` template. Age recommendations and production
+   characteristics can also be edited but are not yet displayed publicly.
 6. The `programm` page template uses the `ProgrammPage` model to normalize and
    list upcoming performances. It links events to arrangements by Eventim ID
    or production ID and displays editorial tags, ticket links and availability.
+   Opening an event's frontend URL redirects to its month and highlights the
+   matching performance in the programme. Events absent from the programme
+   show an unavailable message instead.
    Its programme filters combine selected genres and venues with OR within each
    group and AND across groups, premiere, and last-ticket filters. The Oper
    filter includes Eventim's Musiktheater category; the Datum filter is not yet

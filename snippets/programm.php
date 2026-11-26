@@ -48,7 +48,7 @@ if ($preview) {
     $venueFilters = array_intersect_key($venues, array_flip($filters));
     $selectedVenues = $venueFilters ? array_merge(...array_values($venueFilters)) : [];
     $events = array_values(array_filter($events, static fn ($event) =>
-        (!in_array('premieren', $filters, true) || $event['event_status'] === 'premiere')
+        (!in_array('premieren', $filters, true) || in_array('premiere', $event['event_status'], true))
         && (!in_array('restkarten', $filters, true) || $event['status'] === 'Letzte Tickets')
         && (!$genreFilters || in_array($event['genre_group'], $genreFilters, true))
         && (!$selectedVenues || in_array($event['venue'], $selectedVenues, true))
@@ -112,15 +112,19 @@ foreach ($events as $index => $event) {
               $statusLabels = [
                   'premiere' => 'Premiere',
                   'wiederaufnahme' => 'Wiederaufnahme',
+                  'zum-letzten-mal-in-dieser-spielzeit' => 'Zum letzten Mal in dieser Spielzeit',
                   'zum-letzten-mal' => 'Zum letzten Mal',
+                  'faellt-aus' => 'Fällt aus',
                   'abgesagt' => 'Abgesagt',
                   'festival' => 'Festival',
               ];
-              if (isset($statusLabels[$event['event_status']])) {
-                  $tags[$event['event_status']] = $statusLabels[$event['event_status']];
+              foreach ($event['event_status'] as $status) {
+                  if (isset($statusLabels[$status])) {
+                      $tags[$status] = $statusLabels[$status];
+                  }
               }
               ?>
-              <li class="programm__event">
+              <li class="programm__event"<?= !$preview ? ' id="' . esc($event['anchor'], 'attr') . '"' : '' ?>>
                 <h3 class="programm__title">
                   <?php if ($event['url']): ?>
                     <a href="<?= esc($event['url'], 'attr') ?>"><?= esc($event['title']) ?></a>

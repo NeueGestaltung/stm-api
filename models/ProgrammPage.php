@@ -105,6 +105,8 @@ final class ProgrammPage extends Page
             };
             $events[] = [
                 'start' => $start,
+                'anchor' => 'event-' . hash('sha256', $id . '-' . $start->format('Ymd')),
+                'event_page_id' => $eventPage?->id(),
                 'title' => $title,
                 'url' => $arrangement?->url(),
                 'venue' => $venue === 'U 17' ? 'U17' : $venue,
@@ -112,7 +114,7 @@ final class ProgrammPage extends Page
                 'genre_group' => $genreGroup,
                 'ticket' => $soldOut ? null : $ticket,
                 'status' => $soldOut ? 'Ausverkauft' : ($low ? 'Letzte Tickets' : ''),
-                'event_status' => $eventPage?->event_status()->value() ?? '',
+                'event_status' => $eventPage?->event_status()->split() ?? [],
             ];
         }
 

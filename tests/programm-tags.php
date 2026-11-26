@@ -20,17 +20,18 @@ $second = $first->modify('+1 day');
 
 try {
     F::write($root . '/content/site.txt', "Title: Test\n");
-    F::write($root . '/content/programm/programm.txt', "Title: Spielplan\n");
+    F::write($root . '/content/programm/programm.txt', "Title: Spielplan\n\n----\n\nUuid: stm2026spielplan\n");
+    F::write($root . '/site/snippets/layout.php', '<?= $slot ?>');
     F::write($root . '/content/programm/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n");
     F::write(
         $root . '/content/programm/arrangement/123-' . $first->format('Ymd') . '/stmcalendar_arrangement_event.txt',
-        "Event-status: premiere\n"
+        "Event-status: premiere, zum-letzten-mal-in-dieser-spielzeit\n"
     );
     F::write(
         $root . '/content/programm/arrangement/124-' . $second->format('Ymd') . '/stmcalendar_arrangement_event.txt',
         "Event-status: wiederaufnahme\n"
     );
-    foreach (['126' => 'zum-letzten-mal', '127' => 'abgesagt', '128' => 'festival'] as $id => $status) {
+    foreach (['126' => 'zum-letzten-mal', '127' => 'abgesagt', '128' => 'festival', '130' => 'faellt-aus'] as $id => $status) {
         F::write(
             $root . '/content/programm/arrangement/' . $id . '-' . $second->format('Ymd') . '/stmcalendar_arrangement_event.txt',
             "Event-status: $status\n"
@@ -52,36 +53,42 @@ try {
         . $event('126', '42', $second, 'Last', '2', '4', 'U 17')
         . $event('127', '42', $second, 'Cancelled', '2', '1', 'Großes Haus')
         . $event('128', '42', $second, 'Festival', '1', '22', 'U 17')
+        . $event('130', '42', $second, 'Falls out')
+        . '<veranstaltung id="131"><produktion>42</produktion><datum>' . $second->format('d.m.Y') . '</datum><titel>No time</titel></veranstaltung>'
         . $event('129', '43', $first->modify('+1 month'), 'Later')
         . '</eventiminhouseweb>', 5);
 
     $programmePage = $app->page('programm');
     $eventBlueprint = $programmePage->children()->find('arrangement')->children()->find('123-' . $first->format('Ymd'))->blueprint();
-    check(array_keys($eventBlueprint->field('event_status')['options']) === ['premiere', 'wiederaufnahme', 'zum-letzten-mal', 'abgesagt', 'festival'], 'Panel status options do not match the supported tags');
+    check($eventBlueprint->field('event_status')['type'] === 'multiselect', 'Event statuses cannot be combined');
     check($eventBlueprint->field('premiere') === null, 'Separate premiere toggle still exists');
     $events = array_column($programmePage->programme()['events'], null, 'title');
-    check($events['First']['event_status'] === 'premiere', 'First date lost its premiere status');
-    check($events['Second']['event_status'] === '', 'Editorial tags leaked to another date');
-    check($events['Production']['event_status'] === 'wiederaufnahme' && $events['Production']['url'] !== null, 'Production-linked event lost its status or arrangement link');
-    check($events['Unlinked']['event_status'] === '' && $events['Unlinked']['url'] === null, 'Unlinked event received editorial metadata');
-    foreach (['Last' => 'zum-letzten-mal', 'Cancelled' => 'abgesagt', 'Festival' => 'festival'] as $title => $status) {
-        check($events[$title]['event_status'] === $status, "$title lost its editorial status");
+    check($events['First']['event_status'] === ['premiere', 'zum-letzten-mal-in-dieser-spielzeit'], 'Combined statuses were not preserved');
+    check($events['Second']['event_status'] === [], 'Editorial tags leaked to another date');
+    check($events['Production']['event_status'] === ['wiederaufnahme'] && $events['Production']['url'] !== null, 'Production-linked event lost its status or arrangement link');
+    check($events['Unlinked']['event_status'] === [] && $events['Unlinked']['url'] === null, 'Unlinked event received editorial metadata');
+    foreach (['Last' => 'zum-letzten-mal', 'Cancelled' => 'abgesagt', 'Festival' => 'festival', 'Falls out' => 'faellt-aus'] as $title => $status) {
+        check($events[$title]['event_status'] === [$status], "$title lost its editorial status");
     }
 
     $_GET['monat'] = $first->format('Y-m');
     $html = snippet('programm', ['programmePage' => $programmePage], true);
+    check($events['First']['anchor'] !== $events['Second']['anchor'], 'Performances on different dates share an anchor');
+    check(str_contains($html, 'id="' . $events['First']['anchor'] . '"') && str_contains($html, 'id="' . $events['Second']['anchor'] . '"'), 'Programme event anchors are missing');
     check(substr_count($html, 'data-programme-results') === 1, 'Full programme is missing its results region');
     check(str_contains($html, 'data-programme-status role="status" hidden'), 'Programme update status is missing');
     check(substr_count($html, 'programm__tag--premiere') === 1, 'Premiere tag was not rendered exactly once');
-    check(substr_count($html, 'programm__tag--zum-letzten-mal') === 1, 'Last-performance tag was not rendered exactly once');
+    check(substr_count($html, 'programm__tag--zum-letzten-mal"') === 1, 'Last-performance tag was not rendered exactly once');
     check(substr_count($html, 'programm__tag--wiederaufnahme') === 1, 'Revival tag was not rendered exactly once');
     check(substr_count($html, 'programm__tag--abgesagt') === 1 && str_contains($html, '>Abgesagt</span>'), 'Cancelled tag was not rendered');
     check(substr_count($html, 'programm__tag--festival') === 1 && str_contains($html, '>Festival</span>'), 'Festival tag was not rendered');
+    check(str_contains($html, '>Zum letzten Mal in dieser Spielzeit</span>') && str_contains($html, '>Fällt aus</span>'), 'New status tags were not rendered');
     check(str_contains($html, 'Tickets</a>'), 'Editorial tags displaced the ticket link');
     check(str_contains($html, 'Ausverkauft'), 'Editorial tags displaced the sold-out status');
     $preview = snippet('programm', ['programmePage' => $programmePage, 'preview' => true], true);
     check(str_contains($preview, 'programm__tag--premiere') && str_contains($preview, 'programm__tag--wiederaufnahme'), 'Preview lost editorial tags');
     check(!str_contains($preview, 'data-programme-results'), 'Filter results region appeared in the homepage preview');
+    check(!str_contains($preview, 'id="event-'), 'Preview contains programme event anchors');
 
     $renderFiltered = static function (array $filters) use ($app, $programmePage, $first): string {
         $_GET = ['monat' => $first->format('Y-m'), 'filter' => $filters, 'filterstufe' => '2'];
@@ -105,6 +112,19 @@ try {
     $filtered = $renderFiltered(['premieren', 'u17']);
     check(str_contains($filtered, 'Keine Aufführungen für diese Filter gefunden.'), 'Filtered empty state is missing');
     check(!str_contains(snippet('programm', ['programmePage' => $programmePage, 'preview' => true], true), 'data-programme-filters'), 'Filters appeared in the homepage preview');
+
+    $app = $app->clone();
+    $programmePage = $app->page('programm');
+    $eventPage = $programmePage->children()->find('arrangement')->children()->find('123-' . $second->format('Ymd'));
+    $eventPage->render();
+    check($app->response()->code() === 302, 'Event frontend did not redirect');
+    $location = $app->response()->headers()['Location'] ?? '';
+    check(str_ends_with($location, '?monat=' . $second->format('Y-m') . '#' . $events['Second']['anchor']), 'Event redirect did not select the correct month and performance');
+
+    $app = $app->clone();
+    $missing = $app->page('programm')->children()->find('arrangement')->children()->find('131-' . $second->format('Ymd'));
+    $missingHtml = $missing->render();
+    check($app->response()->code() === 404 && str_contains($missingHtml, 'nicht im Spielplan verfügbar'), 'Unlisted performance did not report that it is unavailable');
 
     echo "PASS: programme editorial tags, per-date isolation, production links and tickets.\n";
 } finally {
