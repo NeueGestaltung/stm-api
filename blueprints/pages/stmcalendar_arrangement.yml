@@ -29,6 +29,8 @@ sections:
           url: "{{ site.url }}/stm/eventim-ids"
           text: "{{ item.text }}"
           value: "{{ item.value }}"
+      date:
+        type: date   
       eventimproduktion:
         label: Eventim Produktions-ID
         type: tags
@@ -43,6 +45,30 @@ sections:
         label: Theasoft ID
         type: text
         placeholder: Hier müsste dann die Theasoft ID stehen
+      overviewImage:
+        label: Bild für die Arrangement-Übersicht
+        type: files
+        query: page.images
+        multiple: false
+        uploads:
+          template: image
+      overviewCategories:
+        label: Sparten für die Arrangement-Übersicht
+        type: checkboxes
+        options:
+          schauspiel: Schauspiel
+          tanz: Tanz
+          oper: Musiktheater
+          konzert: Konzert
+          just: JUST
+      overviewGenre:
+        label: Spartenbezeichnung in der Übersicht
+        type: text
+        help: Optional; überschreibt die angezeigten Sparten, zum Beispiel „Gastspiel Tanz“.
+      overviewAuthor:
+        label: Autor:in in der Übersicht
+        type: text
+        help: Optional; überschreibt die Angabe aus Theasoft.
       altersempfehlung:
         label: Altersempfehlung
         type: select

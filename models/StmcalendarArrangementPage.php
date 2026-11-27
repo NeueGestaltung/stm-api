@@ -61,7 +61,7 @@ class StmcalendarArrangementPage extends Page
 
     public function writer(): string
     {
-        $theasoftId = $this->theasoftid()->value();
+        $theasoftId = $this->theasoftid()->value() ?? '';
 
         if ($theasoftId === '') {
             return '';
@@ -88,24 +88,42 @@ class StmcalendarArrangementPage extends Page
         // Re-use the shared cache so no extra upstream request is needed
         $cache  = kirby()->cache('stm.stm-api');
         $xmlStr = $cache->get('eventim-xml');
+        $fresh = $xmlStr === null;
 
         if ($xmlStr === null) {
-            $remote = \Kirby\Http\Remote::get(
-                'https://ticket.staatstheater-mainz.de/eventim.webshop/export/export',
-                ['timeout' => 10]
-            );
+            if ($cache->get('programm-feed-error')) {
+                return $this->eventChildren = $children;
+            }
 
+            try {
+                $remote = \Kirby\Http\Remote::get(
+                    'https://ticket.staatstheater-mainz.de/eventim.webshop/export/export',
+                    ['timeout' => 10]
+                );
+            } catch (Exception $exception) {
+                error_log('Arrangement: Eventim request failed: ' . $exception->getMessage());
+                $cache->set('programm-feed-error', true, 1);
+                return $this->eventChildren = $children;
+            }
             if ($remote->code() !== 200) {
+                error_log('Arrangement: Eventim export unavailable.');
+                $cache->set('programm-feed-error', true, 1);
                 return $this->eventChildren = $children;
             }
 
             $xmlStr = $remote->content();
-            $cache->set('eventim-xml', $xmlStr, 5);
         }
 
-        $xml = simplexml_load_string($xmlStr);
-        if ($xml === false) {
+        $xml = @simplexml_load_string($xmlStr, SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA);
+        if ($xml === false || $xml->getName() !== 'eventiminhouseweb') {
+            if (!$cache->get('programm-feed-error')) {
+                error_log('Arrangement: Eventim export invalid.');
+                $cache->set('programm-feed-error', true, 1);
+            }
             return $this->eventChildren = $children;
+        }
+        if ($fresh) {
+            $cache->set('eventim-xml', $xmlStr, 5);
         }
 
         $pages = new Pages();
