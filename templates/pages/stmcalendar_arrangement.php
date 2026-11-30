@@ -8,6 +8,18 @@ $deMonths = [
 $upcomingEvents = $page->children()
     ->sortBy('date', 'asc')
     ->filter(fn ($e) => ($ts = $e->date()->toDate()) && date('Y-m-d', $ts) >= date('Y-m-d'));
+
+$castRows = [];
+foreach ($page->besetzung()->toStructure() as $entry) {
+    $castId = $entry->theasoftcast()->value() ?? '';
+    $cast = $castId !== '' ? ($page->theasoftCast()[$castId] ?? null) : null;
+    $castRows[] = [
+        'role' => $entry->rolle()->isNotEmpty() ? $entry->rolle()->value() : ($cast['role'] ?? ''),
+        'person' => $entry->darsteller()->isNotEmpty()
+            ? $entry->darsteller()->value()
+            : ($cast['person'] ?? ($castId !== '' ? 'Theasoft-Zuordnung nicht verfügbar (' . $castId . ')' : '')),
+    ];
+}
 ?>
 <?php snippet('layout', slots: true) ?>
 <?php slot() ?>
@@ -40,10 +52,10 @@ $upcomingEvents = $page->children()
         <section class="arrangement__section">
           <h2>Besetzung</h2>
           <dl class="arrangement__cast">
-            <?php foreach ($page->besetzung()->toStructure() as $entry): ?>
+            <?php foreach ($castRows as $castRow): ?>
               <div class="arrangement__cast__row">
-                <dt><?= $entry->rolle()->html() ?></dt>
-                <dd><?= $entry->darsteller()->html() ?></dd>
+                <dt><?= esc($castRow['role']) ?></dt>
+                <dd><?= esc($castRow['person']) ?></dd>
               </div>
             <?php endforeach ?>
           </dl>
@@ -59,7 +71,7 @@ $upcomingEvents = $page->children()
 
     </div>
 
-    <?= $page->writer() ?>
+    <?= esc($page->writer()) ?>
 
     <!-- ── Right column: upcoming dates ───────────────────────── -->
     <aside class="arrangement__sidebar">
@@ -162,10 +174,10 @@ $upcomingEvents = $page->children()
         <section class="arrangement__section">
           <h2>Besetzung</h2>
           <dl class="arrangement__cast">
-            <?php foreach ($page->besetzung()->toStructure() as $entry): ?>
+            <?php foreach ($castRows as $castRow): ?>
               <div class="arrangement__cast__row">
-                <dt><?= $entry->rolle()->html() ?></dt>
-                <dd><?= $entry->darsteller()->html() ?></dd>
+                <dt><?= esc($castRow['role']) ?></dt>
+                <dd><?= esc($castRow['person']) ?></dd>
               </div>
             <?php endforeach ?>
           </dl>

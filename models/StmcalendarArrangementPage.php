@@ -8,6 +8,44 @@ class StmcalendarArrangementPage extends Page
 
     private static array $productions = [];
     private ?Pages $eventChildren = null;
+    private ?array $theasoftCast = null;
+
+    private function readTheasoftCsv(string $file, array $requiredColumns): array
+    {
+        $handle = @fopen($file, 'r');
+        if ($handle === false) {
+            error_log('Theasoft: Unable to open ' . $file);
+            return [];
+        }
+
+        if (fread($handle, 3) !== "\xEF\xBB\xBF") {
+            rewind($handle);
+        }
+        $header = fgetcsv($handle, 0, ',', '"', '');
+
+        if ($header === false) {
+            fclose($handle);
+            error_log('Theasoft: Unable to read CSV header in ' . $file);
+            return [];
+        }
+        if (array_diff($requiredColumns, $header) !== []) {
+            fclose($handle);
+            error_log('Theasoft: Missing required columns in ' . $file);
+            return [];
+        }
+
+        $rows = [];
+        while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            if (count($data) !== count($header)) {
+                error_log('Theasoft: Invalid CSV row in ' . $file);
+                continue;
+            }
+            $rows[] = array_combine($header, $data);
+        }
+        fclose($handle);
+
+        return $rows;
+    }
 
     private function productions(): array
     {
@@ -16,42 +54,15 @@ class StmcalendarArrangementPage extends Page
         }
 
         $file = kirby()->root('index') . '/theaexport/productions.csv';
-
-        if (!file_exists($file)) {
-            return self::$productions = [];
-        }
-
-        $handle = fopen($file, 'r');
-        $header = fgetcsv($handle);
-
-        if ($header === false) {
-            return self::$productions = [];
-        }
-
-        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
-
         $rows = [];
-
-        while (($data = fgetcsv($handle)) !== false) {
-            if (count($data) !== count($header)) {
-                continue;
-            }
-
-            $row = array_combine($header, $data);
-
+        foreach ($this->readTheasoftCsv($file, []) as $row) {
             $id = trim($row['theasoftid'] ?? $row['TheasoftId'] ?? $row['ProductionId'] ?? '');
-
             if ($id !== '') {
                 $rows[$id] = $row;
             }
         }
 
-        fclose($handle);
-
-
         return self::$productions = $rows;
-
-
     }
 
     private function productionByTheasoftId(string $id): ?array
@@ -69,6 +80,70 @@ class StmcalendarArrangementPage extends Page
 
         $production = $this->productionByTheasoftId($theasoftId);
         return trim($production['Writer'] ?? '');
+    }
+
+    public function theasoftCast(): array
+    {
+        if ($this->theasoftCast !== null) {
+            return $this->theasoftCast;
+        }
+
+        $this->theasoftCast = [];
+        $productionId = trim($this->theasoftid()->value() ?? '');
+        if ($productionId === '') {
+            return $this->theasoftCast;
+        }
+
+        $directory = kirby()->root('index') . '/' . trim(
+            (string) option('stm.stm-api.theasoft-cast-directory', 'theaexport'),
+            '/'
+        );
+        $roles = [];
+        foreach ($this->readTheasoftCsv($directory . '/roles.csv', ['RoleId', 'ProductionId', 'Name']) as $row) {
+            if (trim($row['ProductionId']) === $productionId && trim($row['RoleId']) !== '') {
+                $roles[trim($row['RoleId'])] = trim($row['Name']);
+            }
+        }
+        if ($roles === []) {
+            return $this->theasoftCast;
+        }
+
+        $persons = [];
+        foreach ($this->readTheasoftCsv($directory . '/persons.csv', ['PersonId', 'FirstName', 'LastName']) as $row) {
+            $persons[trim($row['PersonId'])] = trim(trim($row['FirstName']) . ' ' . trim($row['LastName']));
+        }
+        foreach ($this->readTheasoftCsv($directory . '/basiccasts.csv', ['RoleId', 'PersonId1', 'PersonId2', 'PersonId3', 'PersonId4']) as $row) {
+            $roleId = trim($row['RoleId']);
+            if (!isset($roles[$roleId])) {
+                continue;
+            }
+            foreach (['PersonId1', 'PersonId2', 'PersonId3', 'PersonId4'] as $column) {
+                $personId = trim($row[$column]);
+                if ($personId === '' || !isset($persons[$personId]) || $persons[$personId] === '') {
+                    continue;
+                }
+                $this->theasoftCast[$roleId . ':' . $personId] = [
+                    'role' => $roles[$roleId],
+                    'person' => $persons[$personId],
+                ];
+            }
+        }
+        return $this->theasoftCast;
+    }
+
+    public function theasoftCastOptions(): array
+    {
+        $options = [];
+        foreach ($this->theasoftCast() as $id => $cast) {
+            $options[$id] = $cast['role'] . ' – ' . $cast['person'];
+        }
+        foreach ($this->besetzung()->toStructure() as $entry) {
+            $id = $entry->theasoftcast()->value() ?? '';
+            if ($id !== '' && !isset($options[$id])) {
+                $options[$id] = 'Theasoft-Zuordnung nicht verfügbar (' . $id . ')';
+            }
+        }
+        return $options;
     }
 
     public function children(): Pages

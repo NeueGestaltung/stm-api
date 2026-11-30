@@ -44,7 +44,7 @@ sections:
       theasoftid:
         label: Theasoft ID
         type: text
-        placeholder: Hier müsste dann die Theasoft ID stehen
+        help: "ProductionId aus dem Theasoft-Export. Nach einer Änderung zuerst die Seite speichern."
       overviewImage:
         label: Bild für die Arrangement-Übersicht
         type: files
@@ -124,6 +124,13 @@ sections:
         label: Besetzung
         type: structure
         fields:
+          theasoftcast:
+            label: Theasoft-Besetzung
+            type: select
+            help: "Optional: Rolle und Person aus der Grundbesetzung wählen. Die Textfelder überschreiben die Auswahl."
+            options:
+              type: query
+              query: page.theasoftCastOptions
           rolle:
             label: Rolle
             type: text

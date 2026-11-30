@@ -23,7 +23,14 @@ $plugin = dirname(__DIR__);
 try {
     F::write($root . '/content/site.txt', "Title: Test\n");
     F::write($root . '/content/calendar/stmcalendar.txt', "Title: Calendar\n");
-    F::write($root . '/content/calendar/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n");
+    F::write($root . '/content/calendar/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n\n----\n\nTheasoftid: 236\n");
+    F::write($root . '/theaexport/productions.csv', "\xEF\xBB\xBF\"ProductionId\",\"Title\",\"Writer\"\n\"236\",\"Anatevka\",\"Jerry Bock/Joseph Stein\"\n\"251\",\"\"\"KUNST\"\"\",\"A <writer>\"\n");
+    F::write($root . '/theaexport/roles.csv', "\xEF\xBB\xBF\"RoleId\",\"ProductionId\",\"Name\"\n\"10\",\"236\",\"Role <one>\"\n\"20\",\"251\",\"Other role\"\n");
+    F::write($root . '/theaexport/persons.csv', "\xEF\xBB\xBF\"PersonId\",\"FirstName\",\"LastName\"\n\"1\",\"First\",\"Person\"\n\"2\",\"Second\",\"Person\"\n\"3\",\"Other\",\"Person\"\n");
+    F::write($root . '/theaexport/basiccasts.csv', "\xEF\xBB\xBF\"RoleId\",\"PersonId1\",\"PersonId2\",\"PersonId3\",\"PersonId4\",\"SeasonId\"\n\"10\",\"1\",\"2\",\"\",\"\",\"1\"\n\"10\",\"1\",\"\",\"\",\"\",\"2\"\n\"20\",\"3\",\"\",\"\",\"\",\"\"\n");
+    F::write($root . '/site/snippets/layout.php', '<?= $slot ?>');
+    F::write($root . '/content/calendar/other/stmcalendar_arrangement.txt', "Title: Other\n\n----\n\nTheasoftid: 251\n");
+    F::write($root . '/content/calendar/missing/stmcalendar_arrangement.txt', "Title: Missing\n\n----\n\nTheasoftid: 999\n");
     $localRoot = $root . '/content/calendar/arrangement/123-20261125';
     F::write($localRoot . '/stmcalendar_arrangement_event.txt', "Beschreibung: Local description\n\n----\n\nUuid: existing-event-uuid\n");
     F::write($localRoot . '/image.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
@@ -44,6 +51,38 @@ try {
         . '</eventiminhouseweb>';
     $app->cache('stm.stm-api')->set('eventim-xml', $feed('1930'), 5);
     $arrangement = $app->page('calendar/arrangement');
+    check($arrangement->writer() === 'Jerry Bock/Joseph Stein', 'Theasoft production was not matched by BOM-prefixed ProductionId');
+    check($app->page('calendar/other')->writer() === 'A <writer>', 'Theasoft CSV quoting or production lookup failed');
+    check($app->page('calendar/missing')->writer() === '', 'Unknown Theasoft production unexpectedly matched');
+    check($arrangement->theasoftCastOptions() === [
+        '10:1' => 'Role <one> – First Person',
+        '10:2' => 'Role <one> – Second Person',
+    ], 'Basic cast options did not match the production or deduplicate seasons');
+    check($app->page('calendar/other')->theasoftCastOptions() === [
+        '20:3' => 'Other role – Other Person',
+    ], 'Basic cast options leaked between productions');
+    $castForm = new Kirby\Form\Form(fields: ['besetzung' => $arrangement->blueprint()->field('besetzung')], model: $arrangement);
+    $castOptions = $castForm->field('besetzung')->form()->field('theasoftcast')->getOptions();
+    check(array_column($castOptions, 'value') === ['10:1', '10:2'], 'Panel cast select did not resolve production-specific options');
+    $castForm->submit(['besetzung' => [
+        ['theasoftcast' => '10:1', 'rolle' => '', 'darsteller' => ''],
+        ['theasoftcast' => '10:2', 'rolle' => 'Editorial role', 'darsteller' => 'Editorial person'],
+        ['rolle' => 'Legacy role', 'darsteller' => 'Legacy person'],
+    ]]);
+    $castForm->validate();
+    $withCast = $arrangement->save($castForm->toStoredValues());
+    $cast = $withCast->besetzung()->toStructure()->toArray();
+    $cast[] = ['theasoftcast' => '99:99', 'rolle' => '', 'darsteller' => ''];
+    $withCast = $withCast->save(['besetzung' => Data::encode($cast, 'yaml')]);
+    $missingCastForm = new Kirby\Form\Form(fields: ['besetzung' => $withCast->blueprint()->field('besetzung')], model: $withCast);
+    $missingOptions = $missingCastForm->field('besetzung')->form()->field('theasoftcast')->getOptions();
+    check(in_array('99:99', array_column($missingOptions, 'value'), true), 'Panel did not preserve an unavailable cast selection');
+    $castHtml = $withCast->render();
+    check(str_contains($castHtml, '<dt>Role &lt;one&gt;</dt>') && str_contains($castHtml, '<dd>First Person</dd>'), 'Selected Theasoft cast was not rendered safely');
+    check(str_contains($castHtml, '<dt>Editorial role</dt>') && str_contains($castHtml, '<dd>Editorial person</dd>'), 'Editorial cast overrides were lost');
+    check(str_contains($castHtml, '<dt>Legacy role</dt>') && str_contains($castHtml, '<dd>Legacy person</dd>'), 'Existing manual cast entries were lost');
+    check(str_contains($castHtml, 'Theasoft-Zuordnung nicht verfügbar (99:99)'), 'Missing cast selection was silently hidden');
+    $arrangement = $withCast;
     $events = $arrangement->children();
     check($events->count() === 3, 'Expected two individually linked events and one production-linked event');
     check($events->find('124-20261127') !== null && $events->find('125-20261127') === null, 'Production linking included the wrong events');
