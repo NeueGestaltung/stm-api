@@ -2,154 +2,270 @@ title: Arrangement
 
 # Fields shown in the page creation dialog
 create:
-  fields: 
+  fields:
     - eventimid
     - theasoftid
 
-sections:
-  eventpages:
-    type: pages
-    label: Termine
-    template: stmcalendar_arrangement_event
-    create: false
-    sortBy: date asc time asc
-    text: "{{ page.date.toDate('d.m.Y') }} – {{ page.time }}"
-    info: "{{ page.spielort }}"
-
-  fields:
-    type: fields
-    fields:
-      eventimid:
-        label: Eventim ID
-        type: tags
-        max: 1
-        help: "Das sind die IDs der Events "
-        options:
-          type: api
-          url: "{{ site.url }}/stm/eventim-ids"
-          text: "{{ item.text }}"
-          value: "{{ item.value }}"
-      date:
-        type: date   
-      eventimproduktion:
-        label: Eventim Produktions-ID
-        type: tags
-        max: 1
-        help: "Verknüpft alle Termine dieser Produktion, auch wenn sich die einzelnen Event-IDs ändern."
-        options:
-          type: api
-          url: "{{ site.url }}/stm/eventim-productions"
-          text: "{{ item.text }}"
-          value: "{{ item.value }}"
-      theasoftid:
-        label: Theasoft ID
-        type: text
-        help: "ProductionId aus dem Theasoft-Export. Nach einer Änderung zuerst die Seite speichern."
-      overviewImage:
-        label: Bild für die Arrangement-Übersicht
-        type: files
-        query: page.images
-        multiple: false
-        uploads:
-          template: image
-      overviewCategories:
-        label: Sparten für die Arrangement-Übersicht
-        type: checkboxes
-        options:
-          schauspiel: Schauspiel
-          tanz: Tanz
-          oper: Musiktheater
-          konzert: Konzert
-          just: JUST
-      overviewGenre:
-        label: Spartenbezeichnung in der Übersicht
-        type: text
-        help: Optional; überschreibt die angezeigten Sparten, zum Beispiel „Gastspiel Tanz“.
-      overviewAuthor:
-        label: Autor:in in der Übersicht
-        type: text
-        help: Optional; überschreibt die Angabe aus Theasoft.
-      altersempfehlung:
-        label: Altersempfehlung
-        type: select
-        options:
-          - value: "2"
-            text: Ab 2 Jahren
-          - value: "3"
-            text: Ab 3 Jahren
-          - value: "4"
-            text: Ab 4 Jahren
-          - value: "5"
-            text: Ab 5 Jahren
-          - value: "6"
-            text: Ab 6 Jahren
-          - value: "7"
-            text: Ab 7 Jahren
-          - value: "8"
-            text: Ab 8 Jahren
-          - value: "9"
-            text: Ab 9 Jahren
-          - value: "10"
-            text: Ab 10 Jahren
-          - value: "11"
-            text: Ab 11 Jahren
-          - value: "12"
-            text: Ab 12 Jahren
-          - value: "13"
-            text: Ab 13 Jahren
-          - value: "14"
-            text: Ab 14 Jahren
-          - value: "15"
-            text: Ab 15 Jahren
-          - value: "16"
-            text: Ab 16 Jahren
-          - value: "17"
-            text: Ab 17 Jahren
-          - value: "18"
-            text: Ab 18 Jahren
-      produktionsmerkmale:
-        label: Produktionsmerkmale
-        type: multiselect
-        options:
-          komoedie: Komödie
-          musical: Musical
-          operette: Operette
-          kinderkonzert: Kinderkonzert
-          justmainz: justmainz
-          tanzmainz: tanzmainz
-          urauffuehrung: Uraufführung
-          deutsche-erstauffuehrung: Deutsche Erstaufführung
-          deutschsprachige-erstauffuehrung: Deutschsprachige Erstaufführung
-      besetzung:
-        label: Besetzung
-        type: structure
+tabs:
+  content:
+    label: Inhalt
+    sections:
+      editorial:
+        type: fields
         fields:
-          theasoftcast:
-            label: Theasoft-Besetzung
+          stageImage:
+            label: Bühnenbild (mobil)
+            type: files
+            query: page.images
+            multiple: false
+            uploads:
+              template: image
+            help: Optional; ohne Auswahl wird das Vorschaubild verwendet. Die Bildbeschreibung wird in den Dateieinstellungen gepflegt.
+          stageHeading:
+            label: Bühnenüberschrift (mobil)
+            type: textarea
+            buttons: false
+            help: Optional; erlaubt eigene Zeilenumbrüche. Ohne Eingabe wird der Seitentitel verwendet.
+            width: 1/2
+          stageAuthor:
+            label: Bühnenunterschrift (mobil)
+            type: textarea
+            buttons: false
+            help: Optional; zum Beispiel Autor und Jahreszahl. Ohne Eingabe wird die Theasoft-Angabe verwendet.
+            width: 1/2
+          untertitel:
+            label: Untertitel
+            type: text
+            help: Optional; wird in der Arrangement-Übersicht angezeigt.
+          stageVersion:
+            label: Fassung
+            type: textarea
+            buttons: false
+          duration:
+            label: Aufführungsdauer
+            type: textarea
+            buttons: false
+          descriptionTeaser:
+            width: 1/2
+            label: Teaser till read more
+            type: textarea
+            size: large
+            help: Optional; wird vor der Beschreibung angezeigt. Die Beschreibung folgt nach „weiterlesen“.
+          beschreibung:
+            width: 1/2
+            label: Beschreibung des Stücks
+            type: textarea
+            size: large
+            help: Fortsetzung nach dem Teaser; bei leerem Teaser wird die Beschreibung wie bisher angezeigt.
+          credits:
+            width: 1/2
+            label: Credits
+            type: textarea
+          sensitiveContent:
+            label: Sensible Inhalte
+            type: textarea
+          visitorInformation:
+            label: Besucherhinweise
+            type: textarea
+          arrangementLinks:
+            label: Weiterführende Links
+            type: structure
+            fields:
+              label:
+                label: Bezeichnung
+                type: text
+                required: true
+              destination:
+                label: Link
+                type: link
+                required: true
+          galleryImages:
+            label: Bildergalerie
+            type: files
+            query: page.images
+            uploads:
+              template: image
+            help: Die Bildbeschreibungen werden in den Dateieinstellungen gepflegt.
+          pressQuotes:
+            label: Pressestimmen
+            type: structure
+            fields:
+              quote:
+                label: Zitat
+                type: textarea
+                required: true
+                help: Anführungszeichen werden automatisch ergänzt.
+              source:
+                label: Quelle und Datum
+                type: textarea
+                buttons: false
+          showRestaurant:
+            label: Hinweis auf das Theaterrestaurant anzeigen
+            type: toggle
+            default: true
+          relatedArrangements:
+            label: Und außerdem
+            type: pages
+            query: site.index.filterBy("intendedTemplate", "stmcalendar_arrangement")
+            help: Verwandte Arrangements für die Empfehlungen auswählen.
+          besetzung:
+            label: Besetzung
+            type: structure
+            fields:
+              theasoftcast:
+                label: Theasoft-Besetzung
+                type: select
+                help: "Optional: Rolle und Person aus der Grundbesetzung wählen. Die Textfelder überschreiben die Auswahl."
+                options:
+                  type: query
+                  query: page.theasoftCastOptions
+              rolle:
+                label: Rolle
+                type: text
+              darsteller:
+                label: Darsteller
+                type: text
+          altersempfehlung:
+            label: Altersempfehlung
             type: select
-            help: "Optional: Rolle und Person aus der Grundbesetzung wählen. Die Textfelder überschreiben die Auswahl."
             options:
-              type: query
-              query: page.theasoftCastOptions
-          rolle:
-            label: Rolle
+              - value: "2"
+                text: Ab 2 Jahren
+              - value: "3"
+                text: Ab 3 Jahren
+              - value: "4"
+                text: Ab 4 Jahren
+              - value: "5"
+                text: Ab 5 Jahren
+              - value: "6"
+                text: Ab 6 Jahren
+              - value: "7"
+                text: Ab 7 Jahren
+              - value: "8"
+                text: Ab 8 Jahren
+              - value: "9"
+                text: Ab 9 Jahren
+              - value: "10"
+                text: Ab 10 Jahren
+              - value: "11"
+                text: Ab 11 Jahren
+              - value: "12"
+                text: Ab 12 Jahren
+              - value: "13"
+                text: Ab 13 Jahren
+              - value: "14"
+                text: Ab 14 Jahren
+              - value: "15"
+                text: Ab 15 Jahren
+              - value: "16"
+                text: Ab 16 Jahren
+              - value: "17"
+                text: Ab 17 Jahren
+              - value: "18"
+                text: Ab 18 Jahren
+          produktionsmerkmale:
+            label: Produktionsmerkmale
+            type: multiselect
+            options:
+              komoedie: Komödie
+              musical: Musical
+              operette: Operette
+              kinderkonzert: Kinderkonzert
+              justmainz: justmainz
+              tanzmainz: tanzmainz
+              urauffuehrung: Uraufführung
+              deutsche-erstauffuehrung: Deutsche Erstaufführung
+              deutschsprachige-erstauffuehrung: Deutschsprachige Erstaufführung
+          writer:
+            label: Autor:in
             type: text
-          darsteller:
-            label: Darsteller
+            disabled: true
+  overview:
+    label: Übersicht
+    sections:
+      overviewFields:
+        type: fields
+        fields:
+          overviewImage:
+            label: Vorschaubild
+            type: files
+            query: page.images
+            multiple: false
+            uploads:
+              template: image
+            help: Wird in der Arrangement-Übersicht angezeigt. Die Bildbeschreibung wird in den Einstellungen der Bilddatei gepflegt.
+          overviewCategories:
+            label: Sparten für die Arrangement-Übersicht
+            type: checkboxes
+            help: Werden auch bei mobilen Arrangement-Empfehlungen angezeigt.
+            options:
+              schauspiel: Schauspiel
+              tanz: Tanz
+              oper: Musiktheater
+              konzert: Konzert
+              just: JUST
+          overviewGenre:
+            label: Spartenbezeichnung in der Übersicht
             type: text
-
-      writer:
-        label: Autor:in
-        type: text
-        disabled: true
-      beschreibung:
-        width: 1/2
-        label: Beschreibung des Stücks
-        type: textarea
-        size: large
-      credits:
-        width: 1/2      
-        label: Credits
-        type: textarea
-
-
+            help: Optional; überschreibt die angezeigten Sparten, zum Beispiel „Gastspiel Tanz“.
+          overviewAuthor:
+            label: Autor:in in der Übersicht
+            type: text
+            help: Optional; überschreibt die Angabe aus Theasoft.
+          premiereDate:
+            label: Premierendatum
+            type: text
+            help: Zum Beispiel 27.08.26, 24.09.–04.10.26 oder Herbst 2026.
+          premiereVenues:
+            label: Spielorte
+            type: tags
+            accept: all
+            help: Spielorte auswählen oder eigene hinzufügen.
+            options:
+              U17: U17
+              Kleines Haus: Kleines Haus
+              Großes Haus: Großes Haus
+              Externer Spielort: Externer Spielort
+  events:
+    label: Termine
+    sections:
+      eventpages:
+        type: pages
+        label: Termine
+        template: stmcalendar_arrangement_event
+        create: false
+        sortBy: date asc time asc
+        text: "{{ page.date.toDate('d.m.Y') }} – {{ page.time }}"
+        info: "{{ page.spielort }}"
+  connections:
+    label: Verknüpfungen
+    sections:
+      connectionFields:
+        type: fields
+        fields:
+          eventimid:
+            label: Eventim ID
+            type: tags
+            max: 1
+            help: "Das sind die IDs der Events "
+            options:
+              type: api
+              url: "{{ site.url }}/stm/eventim-ids"
+              text: "{{ item.text }}"
+              value: "{{ item.value }}"
+          eventimproduktion:
+            label: Eventim Produktions-ID
+            type: tags
+            max: 1
+            help: "Verknüpft alle Termine dieser Produktion, auch wenn sich die einzelnen Event-IDs ändern."
+            options:
+              type: api
+              url: "{{ site.url }}/stm/eventim-productions"
+              text: "{{ item.text }}"
+              value: "{{ item.value }}"
+          theasoftid:
+            label: Theasoft ID
+            type: text
+            help: "ProductionId aus dem Theasoft-Export. Nach einer Änderung zuerst die Seite speichern."
+          date:
+            type: date

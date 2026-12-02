@@ -25,6 +25,7 @@ try {
     F::write($root . '/assets/images/programme_icons/abonnement/abo-a1.svg', '<svg/>');
     F::write($root . '/assets/images/programme_icons/abonnement/abo-ue.svg', '<svg/>');
     F::write($root . '/content/programm/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n\n----\n\nAltersempfehlung: 13\n\n----\n\nProduktionsmerkmale: urauffuehrung, deutsche-erstauffuehrung\n");
+    F::write($root . '/content/programm/empty/stmcalendar_arrangement.txt', "Title: Empty\n");
     F::write(
         $root . '/content/programm/arrangement/123-' . $first->format('Ymd') . '/stmcalendar_arrangement_event.txt',
         "Event-status: premiere, zum-letzten-mal-in-dieser-spielzeit\n\n----\n\nEvent-merkmale: fv, englische-uebertitel, audiodeskription\n\n----\n\nTerminreihen: T1\n\n----\n\nPreisgruppen: PrGr III\n\n----\n\nAbonnements: Abo A1, Abo Ü, Abo Neu\n\n----\n\nEinfuehrung: 18:30:00\n\n----\n\nZusatzhinweis: Hinweis <Test>\n"
@@ -106,6 +107,24 @@ try {
     check(str_contains(html_entity_decode($preview, ENT_QUOTES), 'programme_icons/abonnement/abo-a1.svg'), 'Preview lost programme icons');
     check(!str_contains($preview, 'data-programme-results'), 'Filter results region appeared in the homepage preview');
     check(!str_contains($preview, 'id="event-'), 'Preview contains programme event anchors');
+    $arrangementHtml = snippet('programm', [
+        'programmePage' => $programmePage,
+        'arrangement' => $programmePage->children()->find('arrangement'),
+    ], true);
+    check(str_contains($arrangementHtml, 'id="arrangement-dates"')
+        && preg_match('/<h3>\s*First\s*<\/h3>/', $arrangementHtml)
+        && preg_match('/<h3>\s*Production\s*<\/h3>/', $arrangementHtml)
+        && !preg_match('/<h3>\s*Unlinked\s*<\/h3>/', $arrangementHtml)
+        && !str_contains($arrangementHtml, 'data-programme-filters')
+        && str_contains($arrangementHtml, 'programm__tag--premiere')
+        && str_contains($arrangementHtml, 'Ausverkauft'),
+        'Arrangement dates lost linked performances, status or ticket information');
+    $emptyArrangementHtml = snippet('programm', [
+        'programmePage' => $programmePage,
+        'arrangement' => $programmePage->children()->find('empty'),
+    ], true);
+    check(str_contains($emptyArrangementHtml, 'Keine Aufführungen geplant.'),
+        'Arrangement without performances lost its empty state');
 
     $renderFiltered = static function (array $filters) use ($app, $programmePage, $first): string {
         $_GET = ['monat' => $first->format('Y-m'), 'filter' => $filters, 'filterstufe' => '2'];

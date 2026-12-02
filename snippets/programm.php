@@ -1,5 +1,6 @@
 <?php
 $preview = $preview ?? false;
+$arrangementMode = isset($arrangement);
 ['events' => $events, 'available' => $available, 'now' => $now] = $programmePage->programme();
 $today = $now->format('Y-m-d');
 $monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -7,7 +8,9 @@ $weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 $programmeUrl = $programmePage->url();
 $monthLabel = static fn ($value, $withYear = true) => $monthNames[(int)substr($value, 5) - 1] . ($withYear ? ' ' . substr($value, 0, 4) : '');
 
-if ($preview) {
+if ($arrangementMode) {
+    $events = array_values(array_filter($events, static fn ($event) => $event['url'] === $arrangement->url()));
+} elseif ($preview) {
     $events = array_slice(array_filter($events, static fn ($event) => $event['start'] >= $now), 0, 3);
 } else {
     $filterOptions = [
@@ -64,11 +67,13 @@ if ($preview) {
 
 $days = [];
 foreach ($events as $index => $event) {
-    $days[$preview ? $index : $event['start']->format('Y-m-d')][] = $event;
+    $days[$preview || $arrangementMode ? $index : $event['start']->format('Y-m-d')][] = $event;
 }
 ?>
-<section class="programm<?= $preview ? ' programm--preview' : '' ?>" aria-labelledby="programm-heading">
-  <?php if ($preview): ?>
+<section class="programm<?= $preview ? ' programm--preview' : '' ?><?= $arrangementMode ? ' programm--arrangement' : '' ?>"<?= $arrangementMode ? ' id="arrangement-dates" aria-label="Termine"' : ' aria-labelledby="programm-heading"' ?>>
+  <?php if ($arrangementMode): ?>
+    <h2 class="sr-only">Termine</h2>
+  <?php elseif ($preview): ?>
     <h2 class="programm__heading" id="programm-heading">Kommende Aufführungen</h2>
   <?php else: ?>
     <h1 class="programm__heading" id="programm-heading"><?= $programmePage->title()->html() ?></h1>
@@ -109,12 +114,12 @@ foreach ($events as $index => $event) {
   <?php endif ?>
 
   <?php if (!$available || !$events): ?>
-    <p class="programm__empty"><?= !$available ? 'Der Spielplan ist derzeit nicht verfügbar.' : (!$preview && $filters ? 'Keine Aufführungen für diese Filter gefunden.' : 'Keine Aufführungen geplant.') ?></p>
+    <p class="programm__empty"><?= !$available ? 'Der Spielplan ist derzeit nicht verfügbar.' : (!$preview && !$arrangementMode && $filters ? 'Keine Aufführungen für diese Filter gefunden.' : 'Keine Aufführungen geplant.') ?></p>
   <?php else: ?>
     <ul class="programm__days" role="list">
       <?php foreach ($days as $performances): ?>
         <?php $day = $performances[0]['start'] ?>
-        <li class="programm__day"<?= !$preview ? ' id="programm-date-' . $day->format('Y-m-d') . '" tabindex="-1"' : '' ?>>
+        <li class="programm__day"<?= !$preview && !$arrangementMode ? ' id="programm-date-' . $day->format('Y-m-d') . '" tabindex="-1"' : '' ?>>
           <time class="programm__date" datetime="<?= $day->format('Y-m-d') ?>">
             <span><?= $day->format('Y-m-d') === $today ? 'Heute' : $weekdays[(int)$day->format('N') - 1] ?></span>
             <span class="programm__date-number"><?= $day->format('j') ?><span class="programm__date-month"><?= $day->format('.n.') ?></span></span>
@@ -189,10 +194,10 @@ foreach ($events as $index => $event) {
                   $icons[] = ['Hinweis', $event['zusatzhinweis'], 'var/Icons.svg'];
               }
               ?>
-              <li class="programm__event"<?= !$preview ? ' id="' . esc($event['anchor'], 'attr') . '"' : '' ?>>
+              <li class="programm__event"<?= !$preview && !$arrangementMode ? ' id="' . esc($event['anchor'], 'attr') . '"' : '' ?>>
                 <div class="programm__title">
                   <h3>
-                    <?php if ($event['url']): ?>
+                    <?php if ($event['url'] && !$arrangementMode): ?>
                       <a href="<?= esc($event['url'], 'attr') ?>"><?= esc($event['title']) ?></a>
                     <?php else: ?>
                       <?= esc($event['title']) ?>
@@ -254,10 +259,10 @@ foreach ($events as $index => $event) {
 
   <?php if ($preview): ?>
     <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>">Zum Spielplan</a></div>
-  <?php elseif ($events && count($keys) > 1): ?>
+  <?php elseif (!$arrangementMode && $events && count($keys) > 1): ?>
     <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
   <?php endif ?>
-  <?php if (!$preview): ?>
+  <?php if (!$preview && !$arrangementMode): ?>
     </div>
   <?php endif ?>
 </section>

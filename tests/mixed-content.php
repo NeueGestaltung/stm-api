@@ -51,6 +51,14 @@ try {
         . '</eventiminhouseweb>';
     $app->cache('stm.stm-api')->set('eventim-xml', $feed('1930'), 5);
     $arrangement = $app->page('calendar/arrangement');
+    check($arrangement->blueprint()->field('untertitel')['type'] === 'text', 'Subtitle field is missing from the Panel');
+    check(!str_contains($arrangement->render(), 'arrangement__subtitle'), 'Empty subtitle was rendered');
+    $withSubtitle = $arrangement->save(['untertitel' => 'Subtitle <test>']);
+    $subtitleHtml = $withSubtitle->render();
+    check(!str_contains($subtitleHtml, 'Subtitle &lt;test&gt;')
+        && !str_contains($subtitleHtml, 'class="arrangement__subtitle"'),
+        'Subtitle should not be displayed on the arrangement page');
+    $arrangement = $withSubtitle;
     check($arrangement->writer() === 'Jerry Bock/Joseph Stein', 'Theasoft production was not matched by BOM-prefixed ProductionId');
     check($app->page('calendar/other')->writer() === 'A <writer>', 'Theasoft CSV quoting or production lookup failed');
     check($app->page('calendar/missing')->writer() === '', 'Unknown Theasoft production unexpectedly matched');

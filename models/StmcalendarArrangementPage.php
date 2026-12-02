@@ -10,6 +10,23 @@ class StmcalendarArrangementPage extends Page
     private ?Pages $eventChildren = null;
     private ?array $theasoftCast = null;
 
+    public static function overviewCategoryOptions(): array
+    {
+        return [
+            'schauspiel' => 'Schauspiel',
+            'tanz' => 'Tanz',
+            'oper' => 'Musiktheater',
+            'konzert' => 'Konzert',
+            'just' => 'JUST',
+        ];
+    }
+
+    public function overviewCategoryText(): string
+    {
+        $categories = array_intersect_key(self::overviewCategoryOptions(), array_flip($this->overviewCategories()->split()));
+        return implode(', ', $categories);
+    }
+
     private function readTheasoftCsv(string $file, array $requiredColumns): array
     {
         $handle = @fopen($file, 'r');
