@@ -83,22 +83,34 @@ as the production ID column name.
    and Theasoft writer—are combined with the generated event dates by the
    `stmcalendar_arrangement` template. The programme also shows age
    recommendations and premiere classifications as icons.
-   On mobile, the arrangement opens with a full-height stage. Its image,
-   heading (including line breaks), and author text can be set under Inhalt;
-   they fall back to the overview image, page title, and Theasoft writer.
+   The arrangement opens with a full-height stage. Its media (an
+   image or video), heading (including line breaks), and author text can be set
+   under Inhalt; they fall back to the overview image, page title, and Theasoft
+   writer. For a video, the overview image is its poster and fallback. The video
+   loops and starts muted when visible; reduced-motion users can
+   start it manually. Play/pause and sound controls appear on the stage.
+   From 1024px, separate desktop stage heading and author fields can override
+   the mobile text; when empty, they fall back to the mobile text.
+   The stage text scales down on shorter viewports; unusually long text can
+   extend the stage beyond the viewport to keep the heading and author separate.
    Scrolling snaps between the stage and the compact title bar, which stays
-   at the top while scrolling the mobile arrangement details.
+   at the top while scrolling the arrangement details. The stage at 1440px
+   and above provisionally extends the smaller desktop design.
    The mobile recommendation cards show the overview genre or selected categories.
    The close control goes back for same-site visits and otherwise links home;
    browsers without the Navigation API return to the same-site referrer instead.
    The mobile details can include a version, duration, venue, cast, sensitive
    content, visitor information, links, gallery, press quotes and selected
    related arrangements. Empty optional sections are omitted.
-   Multiple press quotes and related arrangements can be swiped or dragged
-   horizontally, or selected with the dots; they snap to each item.
+   Multiple press quotes and, below 1024px, related arrangements can be swiped
+   or dragged horizontally, or selected with the dots; they snap to each item.
+   From 1280px, press quotes also have previous/next arrows. The gallery is
+   centered at a maximum width of 712px, increasing to 906px at 1440px.
+   At 1920px and wider, arrangement content is centered at a maximum width
+   of 1648px.
    An optional teaser appears before the description; on mobile, “weiterlesen”
    reveals the description beneath it. Without a teaser the existing automatic
-   description preview remains in use.
+   description preview remains in use. From 1440px the full description is shown.
    Performance dates reuse the programme's linked Eventim data, status tags and tickets.
    The restaurant notice is enabled by default and can be disabled per page.
 6. The `programm` page template uses the `ProgrammPage` model to normalize and

@@ -14,13 +14,13 @@ tabs:
         type: fields
         fields:
           stageImage:
-            label: Bühnenbild (mobil)
+            label: Bühnenmedium (mobil)
             type: files
-            query: page.images
+            query: page.files.filterBy("type", "in", ["image", "video"])
             multiple: false
             uploads:
-              template: image
-            help: Optional; ohne Auswahl wird das Vorschaubild verwendet. Die Bildbeschreibung wird in den Dateieinstellungen gepflegt.
+              template: stage-media
+            help: Optionales Bild oder Video; ohne Auswahl wird das Vorschaubild verwendet. Bei Videos dient das Vorschaubild als Ersatz. Bildbeschreibungen werden in den Dateieinstellungen gepflegt.
           stageHeading:
             label: Bühnenüberschrift (mobil)
             type: textarea
@@ -32,6 +32,18 @@ tabs:
             type: textarea
             buttons: false
             help: Optional; zum Beispiel Autor und Jahreszahl. Ohne Eingabe wird die Theasoft-Angabe verwendet.
+            width: 1/2
+          stageHeadingDesktop:
+            label: Bühnenüberschrift (desktop)
+            type: textarea
+            buttons: false
+            help: Optional; ab 1024px. Ohne Eingabe wird die mobile Bühnenüberschrift verwendet.
+            width: 1/2
+          stageAuthorDesktop:
+            label: Bühnenunterschrift (desktop)
+            type: textarea
+            buttons: false
+            help: Optional; ab 1024px. Ohne Eingabe wird die mobile Bühnenunterschrift verwendet.
             width: 1/2
           untertitel:
             label: Untertitel
