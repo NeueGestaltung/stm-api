@@ -11,7 +11,12 @@ $monthLabel = static fn ($value, $withYear = true) => $monthNames[(int)substr($v
 if ($arrangementMode) {
     $events = array_values(array_filter($events, static fn ($event) => $event['url'] === $arrangement->url()));
 } elseif ($preview) {
-    $events = array_slice(array_filter($events, static fn ($event) => $event['start'] >= $now), 0, 3);
+    $selectedUrls = isset($selectedArrangements)
+        ? array_map(static fn ($page) => $page->url(), $selectedArrangements->values())
+        : null;
+    $events = array_slice(array_filter($events, static fn ($event) =>
+        $event['start'] >= $now && ($selectedUrls === null || in_array($event['url'], $selectedUrls, true))
+    ), 0, 3);
 } else {
     $filterOptions = [
         'premieren' => ['Premieren', 0],
