@@ -104,11 +104,15 @@ as the production ID column name.
    related arrangements. Empty optional sections are omitted.
    Multiple press quotes and, below 1024px, related arrangements can be swiped
    or dragged horizontally, or selected with the dots; they snap to each item.
+   With more than three related arrangements, recommendations loop endlessly
+   when swiped or dragged, including on desktop. Three or fewer retain the desktop grid.
    Selecting a gallery image opens the full vertical image list at that image;
    the expanded list stays open. Optional copyright credits can be entered in
    each image's file settings and are shown beneath that image.
    The gallery display can alternatively be set to an immediately visible
    horizontal slider per arrangement.
+   The optional "Dank an Förderer" textarea renders text and uploaded logo images
+   below the calendar. Leave it empty to omit the sponsor section.
    From 1280px, press quotes also have previous/next arrows. The gallery is
    centered at a maximum width of 712px, increasing to 906px at 1440px.
    At 1920px and wider, arrangement content is centered at a maximum width
@@ -117,6 +121,8 @@ as the production ID column name.
    reveals the description beneath it. Without a teaser the existing automatic
    description preview remains in use. From 1440px the full description is shown.
    Performance dates reuse the programme's linked Eventim data, status tags and tickets.
+   Arrangement calendars trim outer text leading while preserving title/time line
+   spacing, with 16px mobile and 24px tablet gaps before ticket links.
    The restaurant notice is enabled by default and can be disabled per page.
 6. The `programm` page template uses the `ProgrammPage` model to normalize and
    list upcoming performances. It links events to arrangements by Eventim ID

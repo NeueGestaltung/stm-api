@@ -118,6 +118,22 @@ tabs:
                 label: Quelle und Datum
                 type: textarea
                 buttons: false
+          sponsorThanks:
+            label: Dank an Förderer
+            type: textarea
+            buttons:
+              - bold
+              - italic
+              - link
+              - file
+            files:
+              query: page.images
+            uploads:
+              template: image
+            placeholder: |
+              Unser herzlichen Dank für die Förderung
+              und die Unterstützung geht an die …
+            help: Optional; erscheint unter dem Spielplan. Logos über das Dateisymbol oder per Drag-and-drop einfügen. Bildbeschreibungen in den Dateieinstellungen pflegen.
           showRestaurant:
             label: Hinweis auf das Theaterrestaurant anzeigen
             type: toggle
