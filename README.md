@@ -104,6 +104,11 @@ as the production ID column name.
    related arrangements. Empty optional sections are omitted.
    Multiple press quotes and, below 1024px, related arrangements can be swiped
    or dragged horizontally, or selected with the dots; they snap to each item.
+   Selecting a gallery image opens the full vertical image list at that image;
+   the expanded list stays open. Optional copyright credits can be entered in
+   each image's file settings and are shown beneath that image.
+   The gallery display can alternatively be set to an immediately visible
+   horizontal slider per arrangement.
    From 1280px, press quotes also have previous/next arrows. The gallery is
    centered at a maximum width of 712px, increasing to 906px at 1440px.
    At 1920px and wider, arrangement content is centered at a maximum width

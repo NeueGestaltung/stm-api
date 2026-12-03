@@ -97,7 +97,14 @@ tabs:
             query: page.images
             uploads:
               template: image
-            help: Die Bildbeschreibungen werden in den Dateieinstellungen gepflegt.
+            help: Bildbeschreibungen und optionale Bildnachweise werden in den Dateieinstellungen gepflegt.
+          galleryMode:
+            label: Darstellung der Bildergalerie
+            type: select
+            default: vertical
+            options:
+              vertical: Untereinander (nach Klick)
+              slider: Slider (direkt sichtbar)
           pressQuotes:
             label: Pressestimmen
             type: structure
