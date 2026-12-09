@@ -304,3 +304,5 @@ tabs:
             help: "ProductionId aus dem Theasoft-Export. Nach einer Änderung zuerst die Seite speichern."
           date:
             type: date
+  info:
+    extends: tabs/template-info

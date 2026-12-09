@@ -16,7 +16,7 @@ if ($arrangementMode) {
         : null;
     $events = array_slice(array_filter($events, static fn ($event) =>
         $event['start'] >= $now && ($selectedUrls === null || in_array($event['url'], $selectedUrls, true))
-    ), 0, 3);
+    ), 0, $previewLimit ?? 3);
 } else {
     $filterOptions = [
         'premieren' => ['Premieren', 0],
@@ -79,7 +79,7 @@ foreach ($events as $index => $event) {
   <?php if ($arrangementMode): ?>
     <h2 class="sr-only">Termine</h2>
   <?php elseif ($preview): ?>
-    <h2 class="programm__heading" id="programm-heading">Kommende Aufführungen</h2>
+    <h2 class="programm__heading" id="programm-heading"><?= esc($previewHeading ?? 'Kommende Aufführungen') ?></h2>
   <?php else: ?>
     <h1 class="programm__heading" id="programm-heading"><?= $programmePage->title()->html() ?></h1>
     <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
@@ -262,9 +262,9 @@ foreach ($events as $index => $event) {
     </ul>
   <?php endif ?>
 
-  <?php if ($preview): ?>
+  <?php if ($preview && ($previewMore ?? true)): ?>
     <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>">Zum Spielplan</a></div>
-  <?php elseif (!$arrangementMode && $events && count($keys) > 1): ?>
+  <?php elseif (!$preview && !$arrangementMode && $events && count($keys) > 1): ?>
     <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
   <?php endif ?>
   <?php if (!$preview && !$arrangementMode): ?>

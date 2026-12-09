@@ -1,15 +1,20 @@
 title: Kalender
-sections:
-  arrangementpages:
-    type: pages
-    label: Arrangements
-    template: stmcalendar_arrangement
-  fields:
-    type: fields
-    fields:
-      myblocks:
-        label: Eventim Kalendervorschau
-        class: eventimContent
-        type: blocks
-        fieldsets:
-          - stmcalendar
+tabs:
+  content:
+    label: Inhalt
+    sections:
+      arrangementpages:
+        type: pages
+        label: Arrangements
+        template: stmcalendar_arrangement
+      fields:
+        type: fields
+        fields:
+          myblocks:
+            label: Eventim Kalendervorschau
+            class: eventimContent
+            type: blocks
+            fieldsets:
+              - stmcalendar
+  info:
+    extends: tabs/template-info
