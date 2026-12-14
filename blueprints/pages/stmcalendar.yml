@@ -16,5 +16,7 @@ tabs:
             type: blocks
             fieldsets:
               - stmcalendar
+  modalBadge:
+    extends: tabs/modal-badge
   info:
     extends: tabs/template-info

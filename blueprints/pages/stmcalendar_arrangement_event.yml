@@ -220,5 +220,7 @@ tabs:
             label: Hinweis (Eventim)
             type: textarea
             disabled: true
+  modalBadge:
+    extends: tabs/modal-badge
   info:
     extends: tabs/template-info

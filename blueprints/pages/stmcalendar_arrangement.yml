@@ -304,5 +304,7 @@ tabs:
             help: "ProductionId aus dem Theasoft-Export. Nach einer Änderung zuerst die Seite speichern."
           date:
             type: date
+  modalBadge:
+    extends: tabs/modal-badge
   info:
     extends: tabs/template-info
