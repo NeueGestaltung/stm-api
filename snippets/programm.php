@@ -3,8 +3,8 @@ $preview = $preview ?? false;
 $arrangementMode = isset($arrangement);
 ['events' => $events, 'available' => $available, 'now' => $now] = $programmePage->programme();
 $today = $now->format('Y-m-d');
-$monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-$weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+$monthNames = [t('stm.date.month.january', 'Januar'), t('stm.date.month.february', 'Februar'), t('stm.date.month.march', 'März'), t('stm.date.month.april', 'April'), t('stm.date.month.may', 'Mai'), t('stm.date.month.june', 'Juni'), t('stm.date.month.july', 'Juli'), t('stm.date.month.august', 'August'), t('stm.date.month.september', 'September'), t('stm.date.month.october', 'Oktober'), t('stm.date.month.november', 'November'), t('stm.date.month.december', 'Dezember')];
+$weekdays = [t('stm.date.weekday.mondayShort', 'Mo'), t('stm.date.weekday.tuesdayShort', 'Di'), t('stm.date.weekday.wednesdayShort', 'Mi'), t('stm.date.weekday.thursdayShort', 'Do'), t('stm.date.weekday.fridayShort', 'Fr'), t('stm.date.weekday.saturdayShort', 'Sa'), t('stm.date.weekday.sundayShort', 'So')];
 $programmeUrl = $programmePage->url();
 $monthLabel = static fn ($value, $withYear = true) => $monthNames[(int)substr($value, 5) - 1] . ($withYear ? ' ' . substr($value, 0, 4) : '');
 
@@ -19,15 +19,15 @@ if ($arrangementMode) {
     ), 0, $previewLimit ?? 3);
 } else {
     $filterOptions = [
-        'premieren' => ['Premieren', 0],
-        'restkarten' => ['Restkarten', 1],
-        'schauspiel' => ['Schauspiel', 1],
-        'tanz' => ['Tanz', 1],
-        'konzert' => ['Konzert', 1],
-        'oper' => ['Oper', 1],
+        'premieren' => [t('stm.programme.filter.premieres', 'Premieren'), 0],
+        'restkarten' => [t('stm.programme.filter.remainingTickets', 'Restkarten'), 1],
+        'schauspiel' => [t('stm.genre.drama', 'Schauspiel'), 1],
+        'tanz' => [t('stm.genre.dance', 'Tanz'), 1],
+        'konzert' => [t('stm.genre.concert', 'Konzert'), 1],
+        'oper' => [t('stm.genre.opera', 'Oper'), 1],
         'just' => ['JUST', 2],
-        'grosses-haus' => ['Großes Haus', 2],
-        'kleines-haus' => ['Kleines Haus', 2],
+        'grosses-haus' => [t('stm.programme.venue.large', 'Großes Haus'), 2],
+        'kleines-haus' => [t('stm.programme.venue.small', 'Kleines Haus'), 2],
         'u17' => ['U17', 2],
         'kakadu-bar' => ['Kakadu Bar', 2],
     ];
@@ -75,39 +75,39 @@ foreach ($events as $index => $event) {
     $days[$preview || $arrangementMode ? $index : $event['start']->format('Y-m-d')][] = $event;
 }
 ?>
-<section class="programm<?= $preview ? ' programm--preview' : '' ?><?= $arrangementMode ? ' programm--arrangement' : '' ?>"<?= $arrangementMode ? ' id="arrangement-dates" aria-label="Termine"' : ' aria-labelledby="programm-heading"' ?>>
+<section class="programm<?= $preview ? ' programm--preview' : '' ?><?= $arrangementMode ? ' programm--arrangement' : '' ?>"<?php if ($arrangementMode): ?> id="arrangement-dates" aria-label="<?= esc(t('stm.programme.dates', 'Termine')) ?>"<?php else: ?> aria-labelledby="programm-heading"<?php endif ?>>
   <?php if ($arrangementMode): ?>
-    <h2 class="sr-only">Termine</h2>
+    <h2 class="sr-only"><?= esc(t('stm.programme.dates', 'Termine')) ?></h2>
   <?php elseif ($preview): ?>
-    <h2 class="programm__heading" id="programm-heading"><?= esc($previewHeading ?? 'Kommende Aufführungen') ?></h2>
+    <h2 class="programm__heading" id="programm-heading"><?= esc($previewHeading ?? t('stm.programme.upcoming', 'Kommende Aufführungen')) ?></h2>
   <?php else: ?>
     <h1 class="programm__heading" id="programm-heading"><?= $programmePage->title()->html() ?></h1>
     <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
-    <form class="programm__filters" action="<?= esc($programmeUrl, 'attr') ?>" method="get" aria-label="Spielplan filtern" data-programme-filters>
+    <form class="programm__filters" action="<?= esc($programmeUrl, 'attr') ?>" method="get" aria-label="<?= esc(t('stm.programme.filter.label', 'Spielplan filtern')) ?>" data-programme-filters>
       <input type="hidden" name="monat" value="<?= esc($month, 'attr') ?>">
       <input type="hidden" name="filterstufe" value="<?= $filterStage ?>">
-      <button class="programm__filter" type="button" data-calendar-open aria-haspopup="dialog" aria-controls="programme-calendar" disabled>Datum</button>
+      <button class="programm__filter" type="button" data-calendar-open aria-haspopup="dialog" aria-controls="programme-calendar" disabled><?= esc(t('stm.programme.date', 'Datum')) ?></button>
       <?php foreach ($filterOptions as $value => [$label, $level]): ?>
         <label class="programm__filter" data-filter-level="<?= $level ?>">
           <input type="checkbox" name="filter[]" value="<?= esc($value, 'attr') ?>"<?= in_array($value, $filters, true) ? ' checked' : '' ?>>
           <span><?= esc($label) ?></span>
         </label>
       <?php endforeach ?>
-      <button class="programm__filter programm__filter--icon" type="button" data-filter-more aria-label="Weitere Filter anzeigen">
+      <button class="programm__filter programm__filter--icon" type="button" data-filter-more aria-label="<?= esc(t('stm.programme.filter.more', 'Weitere Filter anzeigen')) ?>">
         <?php for ($i = 0; $i < 3; $i++): ?>
           <img src="<?= esc(url('assets/images/filter_dot_for_more_button.svg'), 'attr') ?>" width="6" height="6" alt="">
         <?php endfor ?>
       </button>
-      <button class="programm__filter programm__filter--icon" type="button" data-filter-close aria-label="Filtermenü zuklappen">
+      <button class="programm__filter programm__filter--icon" type="button" data-filter-close aria-label="<?= esc(t('stm.programme.filter.close', 'Filtermenü zuklappen')) ?>">
         <?= svg('assets/images/filter_close_button.svg') ?>
       </button>
-      <button class="programm__filter programm__filter--apply" type="submit">Filter anwenden</button>
+      <button class="programm__filter programm__filter--apply" type="submit"><?= esc(t('stm.programme.filter.apply', 'Filter anwenden')) ?></button>
     </form>
-    <dialog class="programme-calendar" id="programme-calendar" aria-label="Datum auswählen" data-calendar-today="<?= $today ?>">
+    <dialog class="programme-calendar" id="programme-calendar" aria-label="<?= esc(t('stm.programme.calendar.pickDate', 'Datum auswählen')) ?>" data-calendar-today="<?= $today ?>">
       <div class="programme-calendar__header">
-        <button type="button" data-calendar-previous aria-label="Vorheriger Monat"><img src="<?= esc(url('assets/images/calendar_arrow_left.svg'), 'attr') ?>" width="23" height="20" alt=""></button>
+        <button type="button" data-calendar-previous aria-label="<?= esc(t('stm.programme.calendar.previousMonth', 'Vorheriger Monat')) ?>"><img src="<?= esc(url('assets/images/calendar_arrow_left.svg'), 'attr') ?>" width="23" height="20" alt=""></button>
         <span data-calendar-month aria-live="polite"></span>
-        <button type="button" data-calendar-next aria-label="Nächster Monat"><img src="<?= esc(url('assets/images/calendar_arrow_right.svg'), 'attr') ?>" width="24" height="20" alt=""></button>
+        <button type="button" data-calendar-next aria-label="<?= esc(t('stm.programme.calendar.nextMonth', 'Nächster Monat')) ?>"><img src="<?= esc(url('assets/images/calendar_arrow_right.svg'), 'attr') ?>" width="24" height="20" alt=""></button>
       </div>
       <div class="programme-calendar__weekdays" aria-hidden="true">
         <?php foreach ($weekdays as $weekday): ?><span><?= $weekday ?></span><?php endforeach ?>
@@ -119,14 +119,14 @@ foreach ($events as $index => $event) {
   <?php endif ?>
 
   <?php if (!$available || !$events): ?>
-    <p class="programm__empty"><?= !$available ? 'Der Spielplan ist derzeit nicht verfügbar.' : (!$preview && !$arrangementMode && $filters ? 'Keine Aufführungen für diese Filter gefunden.' : 'Keine Aufführungen geplant.') ?></p>
+    <p class="programm__empty"><?= esc(!$available ? t('stm.programme.unavailable', 'Der Spielplan ist derzeit nicht verfügbar.') : (!$preview && !$arrangementMode && $filters ? t('stm.programme.noMatchingPerformances', 'Keine Aufführungen für diese Filter gefunden.') : t('stm.programme.noPerformances', 'Keine Aufführungen geplant.'))) ?></p>
   <?php else: ?>
     <ul class="programm__days" role="list">
       <?php foreach ($days as $performances): ?>
         <?php $day = $performances[0]['start'] ?>
         <li class="programm__day"<?= !$preview && !$arrangementMode ? ' id="programm-date-' . $day->format('Y-m-d') . '" tabindex="-1"' : '' ?>>
           <time class="programm__date" datetime="<?= $day->format('Y-m-d') ?>">
-            <span><?= $day->format('Y-m-d') === $today ? 'Heute' : $weekdays[(int)$day->format('N') - 1] ?></span>
+            <span><?= esc($day->format('Y-m-d') === $today ? t('stm.date.today', 'Heute') : $weekdays[(int)$day->format('N') - 1]) ?></span>
             <span class="programm__date-number"><?= $day->format('j') ?><span class="programm__date-month"><?= $day->format('.n.') ?></span></span>
           </time>
           <ul class="programm__performances" role="list">
@@ -134,13 +134,13 @@ foreach ($events as $index => $event) {
               <?php
               $tags = [];
               $statusLabels = [
-                  'premiere' => 'Premiere',
-                  'wiederaufnahme' => 'Wiederaufnahme',
-                  'zum-letzten-mal-in-dieser-spielzeit' => 'Zum letzten Mal in dieser Spielzeit',
-                  'zum-letzten-mal' => 'Zum letzten Mal',
-                  'faellt-aus' => 'Fällt aus',
-                  'abgesagt' => 'Abgesagt',
-                  'festival' => 'Festival',
+                  'premiere' => t('stm.programme.status.premiere', 'Premiere'),
+                  'wiederaufnahme' => t('stm.programme.status.revival', 'Wiederaufnahme'),
+                  'zum-letzten-mal-in-dieser-spielzeit' => t('stm.programme.status.lastOfSeason', 'Zum letzten Mal in dieser Spielzeit'),
+                  'zum-letzten-mal' => t('stm.programme.status.last', 'Zum letzten Mal'),
+                  'faellt-aus' => t('stm.programme.status.cancelled', 'Fällt aus'),
+                  'abgesagt' => t('stm.programme.status.calledOff', 'Abgesagt'),
+                  'festival' => t('stm.programme.status.festival', 'Festival'),
               ];
               foreach ($event['event_status'] as $status) {
                   if (isset($statusLabels[$status])) {
@@ -149,23 +149,23 @@ foreach ($events as $index => $event) {
               }
               $icons = [];
               if (in_array('fv', $event['event_merkmale'], true)) {
-                  $icons[] = ['FV', 'Freier Verkauf', 'var/freier-verkauf.svg'];
+                  $icons[] = ['FV', t('stm.programme.generalSale', 'Freier Verkauf'), 'var/freier-verkauf.svg'];
               }
               $languages = array_intersect_key([
-                  'englische-uebertitel' => 'Mit englischen Übertiteln',
-                  'englisch-deutsche-uebertitel' => 'In englischer Sprache mit deutschen Übertiteln',
-                  'gebaerdensprache' => 'Übersetzung in Gebärdensprache',
+                  'englische-uebertitel' => t('stm.programme.surtitles.english', 'Mit englischen Übertiteln'),
+                  'englisch-deutsche-uebertitel' => t('stm.programme.surtitles.german', 'In englischer Sprache mit deutschen Übertiteln'),
+                  'gebaerdensprache' => t('stm.programme.surtitles.signLanguage', 'Übersetzung in Gebärdensprache'),
               ], array_flip($event['event_merkmale']));
               if ($languages) {
-                  $icons[] = ['Sprache und Übertitel', implode('; ', $languages), 'var/sprache.svg'];
+                  $icons[] = [t('stm.programme.surtitles.label', 'Sprache und Übertitel'), implode('; ', $languages), 'var/sprache.svg'];
               }
-              foreach (['nachgespraech' => 'Nachgespräch im Anschluss', 'audiodeskription' => 'Mit Audiodeskription'] as $value => $label) {
+              foreach (['nachgespraech' => t('stm.programme.postShowDiscussion', 'Nachgespräch im Anschluss'), 'audiodeskription' => t('stm.programme.audioDescription', 'Mit Audiodeskription')] as $value => $label) {
                   if (in_array($value, $event['event_merkmale'], true)) {
                       $icons[] = [$label, $label, null];
                   }
               }
               foreach ($event['terminreihen'] as $series) {
-                  $icons[] = [$series, 'Terminreihe ' . $series, null];
+                  $icons[] = [$series, strtr(t('stm.programme.series', 'Terminreihe {series}'), ['{series}' => $series]), null];
               }
               foreach ($event['preisgruppen'] as $priceGroup) {
                   $icons[] = [$priceGroup, $priceGroup, null];
@@ -180,23 +180,23 @@ foreach ($events as $index => $event) {
                   $icons[] = [$subscription, $subscription, $path];
               }
               if ($event['einfuehrung'] !== '') {
-                  $icons[] = ['Einführung', 'Einführung um ' . $event['einfuehrung'] . ' Uhr', 'var/einfuehrung.svg'];
+                  $icons[] = [t('stm.programme.introduction', 'Einführung'), strtr(t('stm.programme.introductionAt', 'Einführung um {time} Uhr'), ['{time}' => $event['einfuehrung']]), 'var/einfuehrung.svg'];
               }
               if (ctype_digit($event['altersempfehlung']) && (int)$event['altersempfehlung'] >= 2 && (int)$event['altersempfehlung'] <= 18) {
                   $age = (int)$event['altersempfehlung'];
-                  $icons[] = [$age . ' +', 'Altersempfehlung ab ' . $age . ' Jahren', 'age/' . $age . 'plus.svg'];
+                  $icons[] = [$age . ' +', strtr(t('stm.programme.ageRecommendation', 'Altersempfehlung ab {age} Jahren'), ['{age}' => $age]), 'age/' . $age . 'plus.svg'];
               }
               foreach ([
-                  'urauffuehrung' => ['UA', 'Uraufführung'],
-                  'deutsche-erstauffuehrung' => ['DE', 'Deutsche Erstaufführung'],
-                  'deutschsprachige-erstauffuehrung' => ['DSE', 'Deutschsprachige Erstaufführung'],
+                  'urauffuehrung' => [t('stm.programme.worldPremiereShort', 'UA'), t('stm.programme.worldPremiere', 'Uraufführung')],
+                  'deutsche-erstauffuehrung' => [t('stm.programme.germanPremiereShort', 'DE'), t('stm.programme.germanPremiere', 'Deutsche Erstaufführung')],
+                  'deutschsprachige-erstauffuehrung' => [t('stm.programme.germanLanguagePremiereShort', 'DSE'), t('stm.programme.germanLanguagePremiere', 'Deutschsprachige Erstaufführung')],
               ] as $value => [$short, $label]) {
                   if (in_array($value, $event['produktionsmerkmale'], true)) {
                       $icons[] = [$short, $label, 'var/' . $value . '.svg'];
                   }
               }
               if (trim($event['zusatzhinweis']) !== '') {
-                  $icons[] = ['Hinweis', $event['zusatzhinweis'], 'var/Icons.svg'];
+                  $icons[] = [t('stm.notice.label', 'Hinweis'), $event['zusatzhinweis'], 'var/Icons.svg'];
               }
               ?>
               <li class="programm__event"<?= !$preview && !$arrangementMode ? ' id="' . esc($event['anchor'], 'attr') . '"' : '' ?>>
@@ -246,11 +246,15 @@ foreach ($events as $index => $event) {
                       </div>
                     <?php endif ?>
                     <?php if ($event['ticket']): ?>
-                      <?php $ticketLabel = $lowTickets ? 'Letzte Tickets' : 'Tickets' ?>
-                      <a<?= $lowTickets ? ' class="programm__ticket--low"' : '' ?> href="<?= esc($event['ticket'], 'attr') ?>" aria-label="<?= esc($ticketLabel . ': ' . $event['title'] . ' am ' . $event['start']->format('d.m.Y, H:i'), 'attr') ?>"><?= $ticketLabel ?></a>
+                      <?php $ticketLabel = $lowTickets ? t('stm.programme.lastTickets', 'Letzte Tickets') : t('stm.programme.tickets', 'Tickets') ?>
+                      <a<?= $lowTickets ? ' class="programm__ticket--low"' : '' ?> href="<?= esc($event['ticket'], 'attr') ?>" aria-label="<?= esc(strtr(t('stm.programme.ticketLabel', '{label}: {title} am {date}'), ['{label}' => $ticketLabel, '{title}' => $event['title'], '{date}' => $event['start']->format('d.m.Y, H:i')])) ?>"><?= esc($ticketLabel) ?></a>
                     <?php endif ?>
                     <?php if ($event['status'] !== '' && !$lowTickets): ?>
-                      <span class="programm__status<?= $event['status'] === 'Ausverkauft' ? ' programm__status--sold-out' : '' ?>"><?= esc($event['status']) ?></span>
+                      <span class="programm__status<?= $event['status'] === 'Ausverkauft' ? ' programm__status--sold-out' : '' ?>"><?= esc(match ($event['status']) {
+                        'Ausverkauft' => t('stm.programme.soldOut', 'Ausverkauft'),
+                        'Letzte Tickets' => t('stm.programme.lastTickets', 'Letzte Tickets'),
+                        default => $event['status'],
+                      }) ?></span>
                     <?php endif ?>
                   </div>
                 <?php endif ?>
@@ -263,7 +267,7 @@ foreach ($events as $index => $event) {
   <?php endif ?>
 
   <?php if ($preview && ($previewMore ?? true)): ?>
-    <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>">Zum Spielplan</a></div>
+    <div class="programm__more"><a class="button button--primary" href="<?= esc($programmeUrl, 'attr') ?>"><?= esc(t('stm.programme.open', 'Zum Spielplan')) ?></a></div>
   <?php elseif (!$preview && !$arrangementMode && $events && count($keys) > 1): ?>
     <?php snippet('programm-month', compact('navigation', 'month', 'monthLabel', 'programmeUrl', 'filters', 'filterStage')) ?>
   <?php endif ?>

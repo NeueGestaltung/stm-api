@@ -1,4 +1,4 @@
-<nav class="programm__months" aria-label="Monatsnavigation">
+<nav class="programm__months" aria-label="<?= esc(t('stm.programme.monthNavigation', 'Monatsnavigation')) ?>">
   <?php $monthName = $monthLabel($month, false) ?>
   <?php foreach ($navigation as $index => $item): ?>
     <?php if ($index === 1): ?>

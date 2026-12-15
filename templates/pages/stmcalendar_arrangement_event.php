@@ -16,6 +16,6 @@ kirby()->response()->code($programme && $programme['available'] ? 404 : 503);
 ?>
 <?php snippet('layout', slots: true) ?>
 <?php slot() ?>
-  <p>Dieser Termin ist derzeit nicht im Spielplan verfügbar.</p>
+  <p><?= esc(t('stm.arrangement.eventUnavailable', 'Dieser Termin ist derzeit nicht im Spielplan verfügbar.')) ?></p>
 <?php endslot() ?>
 <?php endsnippet() ?>

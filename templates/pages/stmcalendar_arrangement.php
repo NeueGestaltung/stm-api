@@ -1,8 +1,8 @@
 
 <?php
 $deMonths = [
-    1 => 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+    1 => t('stm.date.month.january', 'Januar'), t('stm.date.month.february', 'Februar'), t('stm.date.month.march', 'März'), t('stm.date.month.april', 'April'), t('stm.date.month.may', 'Mai'), t('stm.date.month.june', 'Juni'),
+    t('stm.date.month.july', 'Juli'), t('stm.date.month.august', 'August'), t('stm.date.month.september', 'September'), t('stm.date.month.october', 'Oktober'), t('stm.date.month.november', 'November'), t('stm.date.month.december', 'Dezember'),
 ];
 
 $upcomingEvents = $page->children()
@@ -17,7 +17,7 @@ foreach ($page->besetzung()->toStructure() as $entry) {
         'role' => $entry->rolle()->isNotEmpty() ? $entry->rolle()->value() : ($cast['role'] ?? ''),
         'person' => $entry->darsteller()->isNotEmpty()
             ? $entry->darsteller()->value()
-            : ($cast['person'] ?? ($castId !== '' ? 'Theasoft-Zuordnung nicht verfügbar (' . $castId . ')' : '')),
+            : ($cast['person'] ?? ($castId !== '' ? strtr(t('stm.arrangement.castUnavailable', 'Theasoft-Zuordnung nicht verfügbar ({id})'), ['{id}' => $castId]) : '')),
     ];
 }
 ?>
@@ -47,7 +47,7 @@ foreach ($page->besetzung()->toStructure() as $entry) {
 
       <?php if ($page->descriptionTeaser()->isNotEmpty() || $page->beschreibung()->isNotEmpty()): ?>
         <section class="arrangement__section">
-          <h2>Beschreibung</h2>
+          <h2><?= esc(t('stm.arrangement.description', 'Beschreibung')) ?></h2>
           <?php if ($page->descriptionTeaser()->isNotEmpty()): ?>
             <?= $page->descriptionTeaser()->kt() ?>
           <?php endif ?>
@@ -57,7 +57,7 @@ foreach ($page->besetzung()->toStructure() as $entry) {
 
       <?php if ($page->besetzung()->isNotEmpty()): ?>
         <section class="arrangement__section">
-          <h2>Besetzung</h2>
+          <h2><?= esc(t('stm.arrangement.cast', 'Besetzung')) ?></h2>
           <dl class="arrangement__cast">
             <?php foreach ($castRows as $castRow): ?>
               <div class="arrangement__cast__row">
@@ -71,7 +71,7 @@ foreach ($page->besetzung()->toStructure() as $entry) {
 
       <?php if ($page->credits()->isNotEmpty()): ?>
         <section class="arrangement__section">
-          <h2>Credits</h2>
+          <h2><?= esc(t('stm.arrangement.credits', 'Credits')) ?></h2>
           <?= $page->credits()->kt() ?>
         </section>
       <?php endif ?>
@@ -83,10 +83,10 @@ foreach ($page->besetzung()->toStructure() as $entry) {
     <!-- ── Right column: upcoming dates ───────────────────────── -->
     <aside class="arrangement__sidebar">
 
-      <h2>Termine</h2>
+      <h2><?= esc(t('stm.programme.dates', 'Termine')) ?></h2>
 
       <?php if ($upcomingEvents->isEmpty()): ?>
-        <p class="arrangement__no-dates">Derzeit keine Termine geplant.</p>
+        <p class="arrangement__no-dates"><?= esc(t('stm.arrangement.noDates', 'Derzeit keine Termine geplant.')) ?></p>
       <?php else: ?>
         <ul class="arrangement__dates">
           <?php foreach ($upcomingEvents as $event): ?>
@@ -107,14 +107,14 @@ foreach ($page->besetzung()->toStructure() as $entry) {
               <?php $ts = $event->date()->toDate(); ?>
               <div class="arrangement__date__info">
                 <span class="arrangement__date__day">
-                  <?= $ts ? date('j', $ts) . '. ' . $deMonths[(int)date('n', $ts)] . ' ' . date('Y', $ts) : '' ?>
+                  <?= $ts ? esc(date('j', $ts) . '. ' . $deMonths[(int)date('n', $ts)] . ' ' . date('Y', $ts)) : '' ?>
                 </span>
                 <span class="arrangement__date__time">
-                  <?= $event->time()->html() ?> Uhr
+                  <?= esc(strtr(t('stm.programme.time', '{time} Uhr'), ['{time}' => $event->time()->value()])) ?>
                 </span>
                 <?php if ($event->einlass()->isNotEmpty()): ?>
                   <span class="arrangement__date__einlass">
-                    Einlass: <?= $event->einlass()->html() ?> Uhr
+                    <?= esc(strtr(t('stm.programme.admissionTime', 'Einlass: {time} Uhr'), ['{time}' => $event->einlass()->value()])) ?>
                   </span>
                 <?php endif ?>
                 <span class="arrangement__date__venue">
@@ -124,9 +124,9 @@ foreach ($page->besetzung()->toStructure() as $entry) {
 
               <div class="arrangement__date__ticket">
                 <?php if ($ticketStatus === 'sold-out'): ?>
-                  <span class="arrangement__badge arrangement__badge--sold-out">Ausverkauft</span>
+                  <span class="arrangement__badge arrangement__badge--sold-out"><?= esc(t('stm.programme.soldOut', 'Ausverkauft')) ?></span>
                 <?php elseif ($ticketStatus === 'low'): ?>
-                  <span class="arrangement__badge arrangement__badge--low">Letzte Tickets</span>
+                  <span class="arrangement__badge arrangement__badge--low"><?= esc(t('stm.programme.lastTickets', 'Letzte Tickets')) ?></span>
                 <?php endif ?>
 
                 <?php if ($event->ticketlink()->isNotEmpty() && $ticketStatus !== 'sold-out'): ?>
@@ -135,7 +135,7 @@ foreach ($page->besetzung()->toStructure() as $entry) {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="arrangement__ticket-btn"
-                  >Tickets</a>
+                  ><?= esc(t('stm.programme.tickets', 'Tickets')) ?></a>
                 <?php endif ?>
               </div>
             </li>

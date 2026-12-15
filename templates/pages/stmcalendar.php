@@ -8,8 +8,8 @@
 $today = date('Y-m-d');
 
 $deMonths = [
-    1 => 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+    1 => t('stm.date.month.january', 'Januar'), t('stm.date.month.february', 'Februar'), t('stm.date.month.march', 'März'), t('stm.date.month.april', 'April'), t('stm.date.month.may', 'Mai'), t('stm.date.month.june', 'Juni'),
+    t('stm.date.month.july', 'Juli'), t('stm.date.month.august', 'August'), t('stm.date.month.september', 'September'), t('stm.date.month.october', 'Oktober'), t('stm.date.month.november', 'November'), t('stm.date.month.december', 'Dezember'),
 ];
 
 $formatDate = function (int $ts) use ($deMonths): string {
@@ -128,7 +128,7 @@ foreach ($allEvents as $event) {
   </header>
 
   <?php if (empty($byMonth)): ?>
-    <p class="spielplan__empty">Derzeit sind keine Veranstaltungen geplant.</p>
+    <p class="spielplan__empty"><?= esc(t('stm.programme.noEvents', 'Derzeit sind keine Veranstaltungen geplant.')) ?></p>
   <?php else: ?>
 
     <?php foreach ($byMonth as $monthKey => $events): ?>
@@ -142,9 +142,9 @@ foreach ($allEvents as $event) {
 
               <div class="spielplan__event__date">
                 <span class="spielplan__event__day"><?= html($e['dateLabel']) ?></span>
-                <span class="spielplan__event__time"><?= html($e['time']) ?> Uhr</span>
+                <span class="spielplan__event__time"><?= esc(strtr(t('stm.programme.time', '{time} Uhr'), ['{time}' => $e['time']])) ?></span>
                 <?php if ($e['einlass'] !== ''): ?>
-                  <span class="spielplan__event__einlass">Einlass <?= html($e['einlass']) ?> Uhr</span>
+                  <span class="spielplan__event__einlass"><?= esc(strtr(t('stm.programme.admission', 'Einlass {time} Uhr'), ['{time}' => $e['einlass']])) ?></span>
                 <?php endif ?>
               </div>
 
@@ -167,9 +167,9 @@ foreach ($allEvents as $event) {
 
               <div class="spielplan__event__ticket">
                 <?php if ($e['ticketStatus'] === 'sold-out'): ?>
-                  <span class="spielplan__badge spielplan__badge--sold-out">Ausverkauft</span>
+                  <span class="spielplan__badge spielplan__badge--sold-out"><?= esc(t('stm.programme.soldOut', 'Ausverkauft')) ?></span>
                 <?php elseif ($e['ticketStatus'] === 'low'): ?>
-                  <span class="spielplan__badge spielplan__badge--low">Letzte Tickets</span>
+                  <span class="spielplan__badge spielplan__badge--low"><?= esc(t('stm.programme.lastTickets', 'Letzte Tickets')) ?></span>
                 <?php endif ?>
 
                 <?php if ($e['ticketlink'] !== '' && $e['ticketStatus'] !== 'sold-out'): ?>
@@ -178,7 +178,7 @@ foreach ($allEvents as $event) {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="spielplan__ticket-btn"
-                  >Tickets</a>
+                  ><?= esc(t('stm.programme.tickets', 'Tickets')) ?></a>
                 <?php endif ?>
               </div>
 
