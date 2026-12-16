@@ -2,13 +2,16 @@
 
 use Kirby\Cms\Page;
 use Kirby\Cms\Pages;
+use Stm\Api\ArrangementPanel;
 
 class StmcalendarArrangementPage extends Page
 {
 
     private static array $productions = [];
+    private static array $theasoftTables = [];
     private ?Pages $eventChildren = null;
     private ?array $theasoftCast = null;
+    private array $theasoftSchedules = [];
 
     public static function overviewCategoryOptions(): array
     {
@@ -21,10 +24,108 @@ class StmcalendarArrangementPage extends Page
         ];
     }
 
-    public function overviewCategoryText(): string
+    public function displayOverviewCategories(): array
     {
-        $categories = array_intersect_key(self::overviewCategoryOptions(), array_flip($this->overviewCategories()->split()));
-        return implode(', ', $categories);
+        $categories = $this->overviewCategories()->split();
+        if ($categories !== []) {
+            return $categories;
+        }
+
+        return match ($this->theasoftProductionValue('GenreId')) {
+            '3', '17' => ['schauspiel'],
+            '31' => ['oper'],
+            '32' => ['konzert'],
+            '33' => ['tanz'],
+            default => [],
+        };
+    }
+
+    public function displayOverviewGenre(?array $categories = null): string
+    {
+        $options = $categories ?? self::overviewCategoryOptions();
+        $manualCategories = array_intersect_key($options, array_flip($this->overviewCategories()->split()));
+        return $this->editorialOr('overviewGenre', fn (): string =>
+            implode(', ', $manualCategories) ?: $this->theasoftGenreName()
+        );
+    }
+
+    public function displayStageHeading(): string
+    {
+        return $this->editorialOr('stageHeading', function (): string {
+            $title = $this->theasoftProductionValue('Title');
+            return $title !== '' ? $title : ($this->title()->value() ?? '');
+        });
+    }
+
+    public function displayStageAuthor(): string
+    {
+        return $this->editorialOr('stageAuthor', $this->writer(...));
+    }
+
+    public function displayOverviewAuthor(): string
+    {
+        return $this->editorialOr('overviewAuthor', $this->writer(...));
+    }
+
+    public function displayGenre(): string
+    {
+        return $this->editorialOr('genre', $this->theasoftGenreName(...));
+    }
+
+    public function displayDuration(): string
+    {
+        return $this->editorialOr('duration', fn (): string => $this->theasoftProductionValue('DefaultPerformanceDuration'));
+    }
+
+    public function displayPerformanceVenue(): string
+    {
+        return $this->editorialOr('performanceVenue', fn (): string => $this->publicScheduleValue('venues'));
+    }
+
+    public function displayPremiereDate(): string
+    {
+        return $this->editorialOr('premiereDate', fn (): string => $this->publicScheduleValue('premiereDate'));
+    }
+
+    public function displayPremiereVenues(): string
+    {
+        return $this->editorialOr('premiereVenues', fn (): string => $this->publicScheduleValue('premiereVenues'));
+    }
+
+    public function displayDescriptionHtml(): string
+    {
+        if ($this->editorialText('beschreibung') !== '') {
+            return $this->beschreibung()->kt();
+        }
+
+        $description = $this->theasoftProductionValue('Description');
+        return $description !== '' ? '<p>' . nl2br(esc($description), false) . '</p>' : '';
+    }
+
+    private function editorialText(string $field): string
+    {
+        return trim($this->content()->get($field)->value() ?? '');
+    }
+
+    private function editorialOr(string $field, callable $fallback): string
+    {
+        $text = $this->editorialText($field);
+        return $text !== '' ? $text : $fallback();
+    }
+
+    public function panel(): ArrangementPanel
+    {
+        return new ArrangementPanel($this);
+    }
+
+    public function contentFileData(array $data, ?string $languageCode = null): array
+    {
+        // Disabled fields are still part of Kirby's version payload.
+        return parent::contentFileData(array_filter(
+            $data,
+            static fn (string $key): bool => !str_starts_with($key, 'theasoftref'),
+            ARRAY_FILTER_USE_KEY
+        ), $languageCode);
     }
 
     private function readTheasoftCsv(string $file, array $requiredColumns): array
@@ -66,11 +167,11 @@ class StmcalendarArrangementPage extends Page
 
     private function productions(): array
     {
-        if (self::$productions !== []) {
-            return self::$productions;
+        $file = kirby()->root('index') . '/theaexport/productions.csv';
+        if (array_key_exists($file, self::$productions)) {
+            return self::$productions[$file];
         }
 
-        $file = kirby()->root('index') . '/theaexport/productions.csv';
         $rows = [];
         foreach ($this->readTheasoftCsv($file, []) as $row) {
             $id = trim($row['theasoftid'] ?? $row['TheasoftId'] ?? $row['ProductionId'] ?? '');
@@ -79,7 +180,7 @@ class StmcalendarArrangementPage extends Page
             }
         }
 
-        return self::$productions = $rows;
+        return self::$productions[$file] = $rows;
     }
 
     private function productionByTheasoftId(string $id): ?array
@@ -87,16 +188,190 @@ class StmcalendarArrangementPage extends Page
         return $this->productions()[$id] ?? null;
     }
 
-    public function writer(): string
+    private function linkedTheasoftProduction(): ?array
     {
-        $theasoftId = $this->theasoftid()->value() ?? '';
+        $id = trim($this->theasoftid()->value() ?? '');
+        return $id !== '' ? $this->productionByTheasoftId($id) : null;
+    }
 
-        if ($theasoftId === '') {
-            return '';
+    private function theasoftProductionValue(string $column): string
+    {
+        return trim($this->linkedTheasoftProduction()[$column] ?? '');
+    }
+
+    public function theasoftProductionOptions(): array
+    {
+        $options = [];
+        foreach ($this->productions() as $id => $production) {
+            $title = trim($production['Title'] ?? '') ?: trim($production['InternalTitle'] ?? '');
+            $info = trim($production['ProductionInfo'] ?? '');
+            $options[$id] = $id . ($title !== '' ? ' – ' . $title : '')
+                . ($info !== '' ? ' (' . $info . ')' : '');
         }
 
-        $production = $this->productionByTheasoftId($theasoftId);
-        return trim($production['Writer'] ?? '');
+        $id = trim($this->theasoftid()->value() ?? '');
+        if ($id !== '' && !isset($options[$id])) {
+            $options[$id] = 'Theasoft-Produktion nicht verfügbar (' . $id . ')';
+        }
+        return $options;
+    }
+
+    public function theasoftProductionStatus(): string
+    {
+        $id = trim($this->theasoftid()->value() ?? '');
+        if ($id === '') {
+            return 'Bitte unter Verknüpfungen eine Theasoft-Produktion auswählen und die Seite speichern.';
+        }
+        if ($this->productionByTheasoftId($id) === null) {
+            return 'Die gewählte Theasoft-Produktion ist im Export nicht verfügbar: ' . $id;
+        }
+        return 'Daten aus dem aktuellen Theasoft-Export. Redaktionelle Felder werden nicht überschrieben.';
+    }
+
+    private function theasoftIndex(string $file, string $key, array $columns): array
+    {
+        $path = $this->kirby()->root('index') . '/theaexport/' . $file . '.csv';
+        return self::$theasoftTables[$path] ??= array_column($this->readTheasoftCsv(
+            $path,
+            [$key, ...$columns]
+        ), null, $key);
+    }
+
+    private function theasoftGenre(): ?array
+    {
+        $id = $this->theasoftProductionValue('GenreId');
+        return $id !== '' ? ($this->theasoftIndex('genres', 'GenreId', ['Name', 'BranchId'])[$id] ?? null) : null;
+    }
+
+    private function theasoftGenreName(): string
+    {
+        $name = trim($this->theasoftGenre()['Name'] ?? '');
+        return $name === '0' ? '' : $name;
+    }
+
+    public function theasoftPanelValues(): array
+    {
+        $id = trim($this->theasoftid()->value() ?? '');
+        $production = $id !== '' ? $this->productionByTheasoftId($id) : null;
+        $value = static fn (string $column): string => trim($production[$column] ?? '');
+        $genreId = $value('GenreId');
+        $genre = $this->theasoftGenre();
+        $branchId = $genre['BranchId'] ?? '';
+        $branch = $branchId !== '' && $branchId !== '0'
+            ? $this->theasoftIndex('branches', 'BranchId', ['Name'])[$branchId]['Name'] ?? ''
+            : '';
+
+        $schedule = $production === null ? [] : $this->theasoftSchedule($id);
+        $cast = $production === null ? [] : $this->theasoftCast();
+        return array_map(static fn (string $value): string => $value !== '' ? $value : '–', [
+            'theasoftreftitle' => $value('Title'),
+            'theasoftrefinternaltitle' => $value('InternalTitle'),
+            'theasoftrefproductioninfo' => $value('ProductionInfo'),
+            'theasoftrefwriter' => $value('Writer'),
+            'theasoftrefoverviewwriter' => $value('Writer'),
+            'theasoftrefduration' => $value('DefaultPerformanceDuration'),
+            'theasoftrefdescription' => $value('Description'),
+            'theasoftrefgenre' => $genre['Name'] ?? ($genreId !== '' ? 'Genre nicht verfügbar (' . $genreId . ')' : ''),
+            'theasoftrefbranch' => $branch,
+            'theasoftrefcast' => implode("\n", array_map(
+                static fn (array $entry): string => ($entry['role'] !== '' ? $entry['role'] . ' – ' : '') . $entry['person'],
+                $cast
+            )),
+            'theasoftrefvenues' => $schedule['venues'] ?? '',
+            'theasoftrefpremieredate' => $schedule['premiereDate'] ?? '',
+            'theasoftrefpremierevenues' => $schedule['premiereVenues'] ?? '',
+            'theasoftrefschedule' => $schedule['text'] ?? '',
+        ]);
+    }
+
+    private function publicScheduleValue(string $field): string
+    {
+        $id = trim($this->theasoftid()->value() ?? '');
+        if ($this->linkedTheasoftProduction() === null) {
+            return '';
+        }
+        $schedule = $this->theasoftSchedules[$id] ??= $this->theasoftSchedule($id, publicOnly: true);
+        return $schedule[$field] ?? '';
+    }
+
+    private function theasoftSchedule(string $productionId, bool $publicOnly = false): array
+    {
+        $activities = $this->theasoftIndex('activities', 'ActivityId', [
+            'ProductionId', 'ParentActivityId', 'ActivityTypeId', 'StageId', 'Date',
+            'StartTime', 'EndTime', 'ActivityStatusId',
+        ]);
+        $productionActivities = array_filter($activities, static fn (array $activity): bool =>
+            $activity['ProductionId'] === $productionId
+            && (!$publicOnly || ($activity['PublishInWeb'] ?? '') === '1')
+        );
+        if ($productionActivities === []) {
+            return [];
+        }
+
+        $linked = $publicOnly ? [] : array_filter($activities, static fn (array $activity): bool =>
+            isset($productionActivities[$activity['ParentActivityId']])
+        );
+        $schedule = $productionActivities + $linked;
+        uasort($schedule, static fn (array $a, array $b): int =>
+            [$a['Date'], $a['StartTime'], $a['ActivityId']] <=> [$b['Date'], $b['StartTime'], $b['ActivityId']]
+        );
+
+        $types = $this->theasoftIndex('activitytypes', 'ActivityTypeId', ['Name', 'IsPerformance', 'IsPremiere']);
+        $stages = $this->theasoftIndex('stages', 'StageId', ['Name']);
+        $statuses = $this->theasoftIndex('activityStatus', 'ActivityStatusId', ['Name', 'StatusType']);
+        $venues = $premiereDates = $premiereVenues = $lines = [];
+        foreach ($schedule as $activityId => $activity) {
+            $stageId = $activity['StageId'];
+            $typeId = $activity['ActivityTypeId'];
+            $statusId = $activity['ActivityStatusId'];
+            $type = $types[$typeId] ?? [];
+            $status = $statuses[$statusId] ?? [];
+            $venue = $stages[$stageId]['Name'] ?? '';
+            $date = $activity['Date'];
+            $displayDate = preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/D', '$3.$2.$1', $date);
+            $start = $activity['StartTime'];
+            $end = $activity['EndTime'];
+            $time = $start . ($end !== '' ? '–' . $end : '');
+            $parentId = $activity['ParentActivityId'];
+            if (!$publicOnly) {
+                $lines[] = $displayDate . ' · ' . $time . ' · ' . ($type['Name'] ?? 'Typ ' . $typeId)
+                    . ' · ' . ($venue !== '' ? $venue : 'Spielort ' . $stageId)
+                    . ' · ' . ($status['Name'] ?? 'Status ' . $statusId) . ' · #' . $activityId
+                    . (isset($schedule[$parentId]) ? ' (zu #' . $parentId . ')' : '');
+            }
+
+            $statusType = $status['StatusType'] ?? '';
+            if (!isset($productionActivities[$activityId]) || ($type['IsPerformance'] ?? '') !== '1'
+                || ($publicOnly && !in_array($statusType, ['normal', 'fixed'], true))
+                || in_array($statusType, ['canceled', 'canceledrequest', 'canceledExtern'], true)) {
+                continue;
+            }
+            if ($venue !== '') {
+                $venues[$stageId] = $venue;
+            }
+            if (($type['IsPremiere'] ?? '') === '1') {
+                $premiereDates[$date] = $displayDate;
+                if ($venue !== '') {
+                    $premiereVenues[$stageId] = $venue;
+                }
+            }
+        }
+        return [
+            'venues' => implode(', ', array_unique($venues)),
+            'premiereDate' => implode(', ', $premiereDates),
+            'premiereVenues' => implode(', ', array_unique($premiereVenues)),
+            'text' => implode("\n", $lines),
+        ];
+    }
+
+    public function writer(): string
+    {
+        return $this->theasoftProductionValue('Writer');
+    }
+
+    public function theasoftPublicCast(): array
+    {
+        return $this->theasoftProductionValue('PublishCast') === '1' ? array_values($this->theasoftCast()) : [];
     }
 
     public function theasoftCast(): array

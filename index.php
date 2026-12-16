@@ -1,6 +1,7 @@
 <?php
 
 load([
+  'Stm\\Api\\ArrangementPanel' => __DIR__ . '/src/ArrangementPanel.php',
   'Stm\\Api\\MixedStorage' => __DIR__ . '/src/MixedStorage.php',
   'StmcalendarArrangementPage' => __DIR__ . '/models/StmcalendarArrangementPage.php',
   'StmcalendarArrangementEventPage' => __DIR__ . '/models/StmcalendarArrangementEventPage.php',

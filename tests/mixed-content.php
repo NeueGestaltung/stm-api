@@ -24,7 +24,19 @@ try {
     F::write($root . '/content/site.txt', "Title: Test\n");
     F::write($root . '/content/calendar/stmcalendar.txt', "Title: Calendar\n");
     F::write($root . '/content/calendar/arrangement/stmcalendar_arrangement.txt', "Title: Arrangement\n\n----\n\nEventimid: 123\n\n----\n\nEventimproduktion: 42\n\n----\n\nTheasoftid: 236\n");
-    F::write($root . '/theaexport/productions.csv', "\xEF\xBB\xBF\"ProductionId\",\"Title\",\"Writer\"\n\"236\",\"Anatevka\",\"Jerry Bock/Joseph Stein\"\n\"251\",\"\"\"KUNST\"\"\",\"A <writer>\"\n");
+    F::write($root . '/theaexport/productions.csv', "\xEF\xBB\xBF\"ProductionId\",\"InternalTitle\",\"ProductionInfo\",\"Title\",\"GenreId\",\"Writer\",\"Description\",\"DefaultPerformanceDuration\"\n\"236\",\"Internal title\",\"2026/27\",\"Anatevka\",\"17\",\"Jerry Bock/Joseph Stein\",\"Description <test>\",\"02:30\"\n\"251\",\"\",\"\",\"\"\"KUNST\"\"\",\"999\",\"A <writer>\",\"\",\"\"\n");
+    F::write($root . '/theaexport/genres.csv', "\xEF\xBB\xBF\"GenreId\",\"Name\",\"BranchId\"\n\"17\",\"Komödie\",\"2\"\n");
+    F::write($root . '/theaexport/branches.csv', "BranchId,Name\n2,Schauspiel\n");
+    F::write($root . '/theaexport/activities.csv', <<<'CSV'
+ActivityId,ProductionId,ParentActivityId,ActivityTypeId,StageId,Date,StartTime,EndTime,ActivityStatusId
+301,236,,24,1,2026-11-25,19:30,22:00,10
+302,,301,72,2,2026-11-25,19:00,19:20,10
+303,251,,24,2,2026-11-24,20:00,22:00,10
+304,236,,24,2,2026-11-23,19:30,22:00,-1
+CSV);
+    F::write($root . '/theaexport/activitytypes.csv', "ActivityTypeId,Name,IsPerformance,IsPremiere\n24,Premiere,1,1\n72,Einführung,0,0\n");
+    F::write($root . '/theaexport/activityStatus.csv', "ActivityStatusId,Name,StatusType\n10,normal,normal\n-1,ausgefallen,canceled\n");
+    F::write($root . '/theaexport/stages.csv', "StageId,Name\n1,Großes Haus\n2,U17\n");
     F::write($root . '/theaexport/roles.csv', "\xEF\xBB\xBF\"RoleId\",\"ProductionId\",\"Name\"\n\"10\",\"236\",\"Role <one>\"\n\"20\",\"251\",\"Other role\"\n");
     F::write($root . '/theaexport/persons.csv', "\xEF\xBB\xBF\"PersonId\",\"FirstName\",\"LastName\"\n\"1\",\"First\",\"Person\"\n\"2\",\"Second\",\"Person\"\n\"3\",\"Other\",\"Person\"\n");
     F::write($root . '/theaexport/basiccasts.csv', "\xEF\xBB\xBF\"RoleId\",\"PersonId1\",\"PersonId2\",\"PersonId3\",\"PersonId4\",\"SeasonId\"\n\"10\",\"1\",\"2\",\"\",\"\",\"1\"\n\"10\",\"1\",\"\",\"\",\"\",\"2\"\n\"20\",\"3\",\"\",\"\",\"\",\"\"\n");
@@ -62,6 +74,49 @@ try {
     check($arrangement->writer() === 'Jerry Bock/Joseph Stein', 'Theasoft production was not matched by BOM-prefixed ProductionId');
     check($app->page('calendar/other')->writer() === 'A <writer>', 'Theasoft CSV quoting or production lookup failed');
     check($app->page('calendar/missing')->writer() === '', 'Unknown Theasoft production unexpectedly matched');
+    $connectionForm = new Kirby\Form\Form(fields: ['theasoftid' => $arrangement->blueprint()->field('theasoftid')], model: $arrangement);
+    $productionChoices = $connectionForm->field('theasoftid')->getOptions();
+    check(in_array('236 – Anatevka (2026/27)', array_column($productionChoices, 'text'), true), 'Panel production choices do not include the title and production information');
+    $connectionForm->submit(['theasoftid' => [$productionChoices[1]['value']]]);
+    $connectionForm->validate();
+    check($connectionForm->toStoredValues()['theasoftid'] === '251', 'Production selector changed the stored ID format');
+    $app->impersonate('kirby');
+    $createDialog = new Kirby\Panel\PageCreateDialog('pages/calendar', null, 'stmcalendar_arrangement', 'pages/calendar');
+    $createModel = $createDialog->model();
+    $createForm = new Kirby\Form\Form(fields: ['theasoftid' => $createModel->blueprint()->field('theasoftid')], model: $createModel);
+    $createOptions = $createForm->field('theasoftid')->getOptions();
+    check(in_array('236', array_column($createOptions, 'value'), true), 'Create dialog did not resolve production choices');
+    check(isset($app->page('calendar/missing')->theasoftProductionOptions()['999']), 'Unavailable production selection was lost');
+    check(str_contains($app->page('calendar/missing')->theasoftProductionStatus(), '999'), 'Unavailable production was not reported');
+    $blueprint = Data::read($plugin . '/blueprints/pages/stmcalendar_arrangement.yml');
+    $blueprint['tabs']['connections']['sections']['connectionFields']['fields']['eventimid']['options'] = ['123'];
+    $blueprint['tabs']['connections']['sections']['connectionFields']['fields']['eventimproduktion']['options'] = ['42'];
+    $panelPage = $arrangement->clone(['blueprint' => $blueprint]);
+    $versions = $panelPage->panel()->versions();
+    $references = array_filter($versions['latest'], static fn ($key) => str_starts_with($key, 'theasoftref'), ARRAY_FILTER_USE_KEY);
+    foreach ($references as $name => $value) {
+        check($arrangement->blueprint()->field($name)['disabled'] === true, 'Imported field is editable: ' . $name);
+        check($versions['changes'][$name] === $value, 'Theasoft value does not appear in the editable Panel version: ' . $name);
+    }
+    check($references['theasoftreftitle'] === 'Anatevka' && $references['theasoftrefduration'] === '02:30', 'Panel did not display the imported title or duration');
+    check($references['theasoftrefgenre'] === 'Komödie' && $references['theasoftrefbranch'] === 'Schauspiel', 'Panel did not resolve genre and branch separately');
+    check($references['theasoftrefdescription'] === 'Description <test>' && str_contains($references['theasoftrefcast'], 'First Person'), 'Panel did not display the imported description or cast');
+    check($references['theasoftrefpremieredate'] === '25.11.2026'
+        && $references['theasoftrefpremierevenues'] === 'Großes Haus'
+        && $references['theasoftrefvenues'] === 'Großes Haus', 'Premiere and venue references included an introduction or cancelled performance');
+    $schedule = $references['theasoftrefschedule'];
+    check(str_contains($schedule, '19:00–19:20 · Einführung · U17 · normal · #302 (zu #301)')
+        && str_contains($schedule, 'ausgefallen · #304')
+        && strpos($schedule, '#302') < strpos($schedule, '#301')
+        && !str_contains($schedule, '#303'), 'Schedule lost a linked introduction, status, ordering, or production filter');
+    $other = $app->page('calendar/other')->theasoftPanelValues();
+    check($other['theasoftrefgenre'] === 'Genre nicht verfügbar (999)' && $other['theasoftrefduration'] === '–', 'Missing imported data was not indicated');
+    Kirby\Api\Controller\Changes::save($panelPage, ['duration' => 'Editorial duration', 'theasoftrefduration' => 'Forged']);
+    $changes = $panelPage->version('changes')->read();
+    check($changes['duration'] === 'Editorial duration' && array_intersect_key($changes, $references) === [], 'Arrangement draft stored a read-only reference');
+    Kirby\Api\Controller\Changes::publish($panelPage, []);
+    $latest = Data::read($arrangement->root() . '/stmcalendar_arrangement.txt');
+    check($latest['duration'] === 'Editorial duration' && array_intersect_key($latest, $references) === [], 'Published arrangement stored a read-only reference');
     check($arrangement->theasoftCastOptions() === [
         '10:1' => 'Role <one> – First Person',
         '10:2' => 'Role <one> – Second Person',

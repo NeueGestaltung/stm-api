@@ -25,13 +25,23 @@ tabs:
             label: Bühnenüberschrift (mobil)
             type: textarea
             buttons: false
-            help: Optional; erlaubt eigene Zeilenumbrüche. Ohne Eingabe wird der Seitentitel verwendet.
+            help: Optional; erlaubt eigene Zeilenumbrüche. Ohne Eingabe wird der Theasoft-Titel oder, wenn dieser fehlt, der Seitentitel verwendet.
+            width: 1/2
+          theasoftRefTitle:
+            label: Titel (Theasoft)
+            type: text
+            disabled: true
             width: 1/2
           stageAuthor:
             label: Bühnenunterschrift (mobil)
             type: textarea
             buttons: false
             help: Optional; zum Beispiel Autor und Jahreszahl. Ohne Eingabe wird die Theasoft-Angabe verwendet.
+            width: 1/2
+          theasoftRefWriter:
+            label: Autor:in (Theasoft)
+            type: text
+            disabled: true
             width: 1/2
           stageHeadingDesktop:
             label: Bühnenüberschrift (desktop)
@@ -57,8 +67,24 @@ tabs:
             label: Aufführungsdauer
             type: textarea
             buttons: false
-          descriptionTeaser:
             width: 1/2
+            help: Ohne Eingabe wird die Standard-Aufführungsdauer aus Theasoft verwendet.
+          theasoftRefDuration:
+            label: Standard-Aufführungsdauer (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
+          performanceVenue:
+            label: Aufführungsort
+            type: text
+            width: 1/2
+            help: Ohne Eingabe werden nur Spielorte von bestätigten, für das Web freigegebenen Theasoft-Vorstellungen übernommen.
+          theasoftRefVenues:
+            label: Aufführungsorte im Export (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
+          descriptionTeaser:
             label: Teaser till read more
             type: textarea
             size: large
@@ -68,7 +94,15 @@ tabs:
             label: Beschreibung des Stücks
             type: textarea
             size: large
-            help: Fortsetzung nach dem Teaser; bei leerem Teaser wird die Beschreibung wie bisher angezeigt.
+            help: Ohne Eingabe wird die Theasoft-Beschreibung verwendet, wenn vorhanden. Der Teaser bleibt davon unabhängig.
+          theasoftRefDescription:
+            label: Beschreibung (Theasoft)
+            type: textarea
+            buttons: false
+            counter: false
+            size: large
+            disabled: true
+            width: 1/2
           credits:
             width: 1/2
             label: Credits
@@ -146,6 +180,8 @@ tabs:
           besetzung:
             label: Besetzung
             type: structure
+            width: 1/2
+            help: Ohne Einträge wird die Grundbesetzung nur übernommen, wenn sie in Theasoft zur Veröffentlichung freigegeben ist.
             fields:
               theasoftcast:
                 label: Theasoft-Besetzung
@@ -160,6 +196,14 @@ tabs:
               darsteller:
                 label: Darsteller
                 type: text
+          theasoftRefCast:
+            label: Grundbesetzung und Produktionsteam (Theasoft)
+            type: textarea
+            buttons: false
+            counter: false
+            disabled: true
+            width: 1/2
+            help: Grundbesetzung aus allen exportierten Spielzeiten, nicht die Besetzung eines einzelnen Termins.
           altersempfehlung:
             label: Altersempfehlung
             type: select
@@ -211,10 +255,6 @@ tabs:
               urauffuehrung: Uraufführung
               deutsche-erstauffuehrung: Deutsche Erstaufführung
               deutschsprachige-erstauffuehrung: Deutschsprachige Erstaufführung
-          writer:
-            label: Autor:in
-            type: text
-            disabled: true
   overview:
     label: Übersicht
     sections:
@@ -232,46 +272,90 @@ tabs:
           overviewCategories:
             label: Sparten für die Arrangement-Übersicht
             type: checkboxes
-            help: Werden auch bei mobilen Arrangement-Empfehlungen angezeigt.
+            width: 1/2
+            help: Ohne Auswahl wird das Theasoft-Genre für die Filter verwendet, sofern es einer Sparte zugeordnet werden kann.
             options:
               schauspiel: Schauspiel
               tanz: Tanz
               oper: Musiktheater
               konzert: Konzert
               just: JUST
+          theasoftRefBranch:
+            label: Sparte (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
           overviewGenre:
             label: Spartenbezeichnung in der Übersicht
             type: text
-            help: Optional; überschreibt die angezeigten Sparten, zum Beispiel „Gastspiel Tanz“.
+            help: Optional, zum Beispiel „Gastspiel Tanz“. Ohne Eingabe erscheinen die ausgewählten Sparten oder das Theasoft-Genre.
+            width: 1/2
+          theasoftRefGenre:
+            label: Genre (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
           overviewAuthor:
             label: Autor:in in der Übersicht
             type: text
             help: Optional; überschreibt die Angabe aus Theasoft.
+            width: 1/2
+          theasoftRefOverviewWriter:
+            label: Autor:in (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
           premiereDate:
             label: Premierendatum
             type: text
-            help: Zum Beispiel 27.08.26, 24.09.–04.10.26 oder Herbst 2026.
+            help: Zum Beispiel 27.08.26 oder Herbst 2026. Ohne Eingabe werden bestätigte, für das Web freigegebene Theasoft-Premieren verwendet.
+            width: 1/2
+          theasoftRefPremiereDate:
+            label: Premierentermine im Export (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
           premiereVenues:
             label: Spielorte
             type: tags
+            width: 1/2
             accept: all
-            help: Spielorte auswählen oder eigene hinzufügen.
+            help: Ohne Auswahl werden die Spielorte bestätigter, für das Web freigegebener Theasoft-Premieren verwendet.
             options:
               U17: U17
               Kleines Haus: Kleines Haus
               Großes Haus: Großes Haus
               Externer Spielort: Externer Spielort
+          theasoftRefPremiereVenues:
+            label: Premierenspielorte im Export (Theasoft)
+            type: text
+            disabled: true
+            width: 1/2
   events:
     label: Termine
-    sections:
-      eventpages:
-        type: pages
-        label: Termine
-        template: stmcalendar_arrangement_event
-        create: false
-        sortBy: date asc time asc
-        text: "{{ page.date.toDate('d.m.Y') }} – {{ page.time }}"
-        info: "{{ page.spielort }}"
+    columns:
+      eventim:
+        width: 1/2
+        sections:
+          eventpages:
+            type: pages
+            label: Termine (Eventim)
+            template: stmcalendar_arrangement_event
+            create: false
+            sortBy: date asc time asc
+            text: "{{ page.date.toDate('d.m.Y') }} – {{ page.time }}"
+            info: "{{ page.spielort }}"
+      theasoft:
+        width: 1/2
+        fields:
+          theasoftRefSchedule:
+            label: Termine im Export (Theasoft)
+            type: textarea
+            buttons: false
+            counter: false
+            size: huge
+            disabled: true
+            help: "Nur zur Orientierung, auch für vorläufige Termine. „zu #…“ kennzeichnet eine im Export verknüpfte Theasoft-Vorstellung. Keine Verknüpfung zu Eventim."
   connections:
     label: Verknüpfungen
     sections:
@@ -299,9 +383,29 @@ tabs:
               text: "{{ item.text }}"
               value: "{{ item.value }}"
           theasoftid:
-            label: Theasoft ID
+            label: Theasoft-Produktion
+            type: tags
+            max: 1
+            width: 1/2
+            help: "Produktion nach Titel oder ProductionId auswählen. Nach einer Änderung zuerst die Seite speichern."
+            options:
+              type: query
+              query: page.theasoftProductionOptions
+              text: "{{ item.value }}"
+              value: "{{ item.key }}"
+          theasoftRefInternalTitle:
+            label: Interner Titel (Theasoft)
             type: text
-            help: "ProductionId aus dem Theasoft-Export. Nach einer Änderung zuerst die Seite speichern."
+            disabled: true
+            width: 1/2
+          theasoftRefProductionInfo:
+            label: Produktionsinformation (Theasoft)
+            type: text
+            disabled: true
+          theasoftStatus:
+            label: Verbindung
+            type: info
+            text: "{{ page.theasoftProductionStatus }}"
           date:
             type: date
   modalBadge:

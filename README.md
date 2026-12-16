@@ -31,22 +31,45 @@ places, and status. Ticket status is displayed as:
 
 ### Theasoft
 
-The plugin does **not** make a live request to Theasoft. The arrangement page
-model reads:
+The plugin does **not** make a live request to Theasoft. Supply or synchronize
+the CSV export separately in `<Kirby index root>/theaexport/`. The arrangement
+model reads `productions.csv`, `genres.csv`, `branches.csv`, `roles.csv`,
+`persons.csv`, `basiccasts.csv`, `activities.csv`, `activitytypes.csv`,
+`activityStatus.csv` and `stages.csv`. In Verknüpfungen, select a production
+by title or ID and save the page; the ID is separate from the Eventim
+production ID. Existing IDs are preserved even if the corresponding production
+is no longer in the export.
 
-`<Kirby index root>/theaexport/productions.csv`
+The Panel shows disabled Theasoft reference fields next to editorial fields
+in Inhalt and Übersicht. Verknüpfungen has the internal title and production
+information. Termine shows the Theasoft schedule next to Eventim, including
+activity types, statuses and linked introductions. They are separate lists:
+there is no automatic match to individual Eventim events. The premiere and
+venue references are derived from performances in the export, not from
+introductions or cancelled dates. A dash indicates missing data. The cast
+aggregates the available basic-cast entries across exported seasons; it is
+not performance-specific.
 
-The CSV must be supplied or synchronized separately. Production rows are
-matched to an arrangement's `theasoftid`; the `Writer` column is used for the
-writer field. The model accepts `theasoftid`, `TheasoftId`, or `ProductionId`
-as the production ID column name.
+The references are not saved to the arrangement. On the website, manually
+entered values take precedence. Empty fields can fall back to the linked
+production's stage title, author, duration, description and genre. The
+overview filters also use known Theasoft genres when no categories are
+selected. A blank editorial cast uses the basic cast only when `PublishCast`
+is `1`; explicit cast selections still work. Venue and premiere references
+are used as defaults only for confirmed performances with activity
+`PublishInWeb` set to `1`. The export schedule itself stays in the Panel;
+Eventim remains the source of event listings and tickets. A missing production or genre is identified in
+the Panel. Production ID columns named `theasoftid`, `TheasoftId`, or
+`ProductionId` are supported. The optional
+`stm.stm-api.theasoft-cast-directory` setting changes the location of the
+roles, persons and basic-cast files relative to the index root.
 
 ## How programme content is assembled
 
 1. Create a page with the `stmcalendar` template.
 2. Create arrangement pages under it with the `stmcalendar_arrangement`
    template. Select at most one Eventim event ID and one Eventim production ID
-   and, where available, add a Theasoft ID.
+   and, where available, select a Theasoft production.
    To include every performance of a production, set `eventimproduktion` to
    its Eventim production ID. Individual `eventimid` selections still work
    alongside this; event IDs identify individual dates and can disappear
@@ -85,8 +108,8 @@ as the production ID column name.
    recommendations and premiere classifications as icons.
    The arrangement opens with a full-height stage. Its media (an
    image or video), heading (including line breaks), and author text can be set
-   under Inhalt; they fall back to the overview image, page title, and Theasoft
-   writer. For a video, the overview image is its poster and fallback. The video
+   under Inhalt; they fall back to the overview image, Theasoft title (or page
+   title if unavailable), and Theasoft writer. For a video, the overview image is its poster and fallback. The video
    loops and starts muted when visible; reduced-motion users can
    start it manually. Play/pause and sound controls appear on the stage.
    From 1024px, separate desktop stage heading and author fields can override

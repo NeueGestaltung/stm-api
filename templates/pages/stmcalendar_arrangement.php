@@ -13,13 +13,19 @@ $castRows = [];
 foreach ($page->besetzung()->toStructure() as $entry) {
     $castId = $entry->theasoftcast()->value() ?? '';
     $cast = $castId !== '' ? ($page->theasoftCast()[$castId] ?? null) : null;
-    $castRows[] = [
+    $row = [
         'role' => $entry->rolle()->isNotEmpty() ? $entry->rolle()->value() : ($cast['role'] ?? ''),
         'person' => $entry->darsteller()->isNotEmpty()
             ? $entry->darsteller()->value()
             : ($cast['person'] ?? ($castId !== '' ? strtr(t('stm.arrangement.castUnavailable', 'Theasoft-Zuordnung nicht verfügbar ({id})'), ['{id}' => $castId]) : '')),
     ];
+    if ($row['role'] !== '' || $row['person'] !== '') {
+        $castRows[] = $row;
+    }
 }
+$castRows = $castRows ?: $page->theasoftPublicCast();
+$genre = $page->displayGenre();
+$description = $page->displayDescriptionHtml();
 ?>
 <?php snippet('layout', slots: true) ?>
 <?php slot('header') ?>
@@ -35,8 +41,8 @@ foreach ($page->besetzung()->toStructure() as $entry) {
   <div class="arrangement-desktop-content">
   <header class="arrangement__header">
     <h1 class="arrangement__title"><?= $page->title()->html() ?></h1>
-    <?php if ($page->genre()->isNotEmpty()): ?>
-      <p class="arrangement__genre"><?= $page->genre()->html() ?></p>
+    <?php if ($genre !== ''): ?>
+      <p class="arrangement__genre"><?= esc($genre) ?></p>
     <?php endif ?>
   </header>
 
@@ -45,17 +51,17 @@ foreach ($page->besetzung()->toStructure() as $entry) {
     <!-- ── Left column: editorial content ─────────────────────── -->
     <div class="arrangement__main">
 
-      <?php if ($page->descriptionTeaser()->isNotEmpty() || $page->beschreibung()->isNotEmpty()): ?>
+      <?php if ($page->descriptionTeaser()->isNotEmpty() || $description !== ''): ?>
         <section class="arrangement__section">
           <h2><?= esc(t('stm.arrangement.description', 'Beschreibung')) ?></h2>
           <?php if ($page->descriptionTeaser()->isNotEmpty()): ?>
             <?= $page->descriptionTeaser()->kt() ?>
           <?php endif ?>
-          <?= $page->beschreibung()->kt() ?>
+          <?= $description ?>
         </section>
       <?php endif ?>
 
-      <?php if ($page->besetzung()->isNotEmpty()): ?>
+      <?php if ($castRows !== []): ?>
         <section class="arrangement__section">
           <h2><?= esc(t('stm.arrangement.cast', 'Besetzung')) ?></h2>
           <dl class="arrangement__cast">
